@@ -253,6 +253,8 @@ td.auA.ok3,td.auA.dw,td.auA.heat1{box-shadow:inset 0 0 0 3px #e00000!important}
 .sw.ok3,.sw.dw,.sw.heat1{width:24px;height:16px;border-radius:4px;border:0;text-align:center;font-size:11px;line-height:16px;font-weight:900;vertical-align:-3px}.sw.ok3{background:rgba(31,157,76,.22)!important;box-shadow:inset 0 0 0 2px #1f9d4c;color:#1f9d4c}.sw.ok3::after{content:'✓'}.sw.dw{background:rgba(244,194,13,.22)!important;box-shadow:inset 0 0 0 2px #f4c20d;color:#f4c20d}.sw.dw::after{content:'◐'}.sw.heat1{background:rgba(142,197,255,.22)!important;box-shadow:inset 0 0 0 2px #8ec5ff;color:#8ec5ff}.sw.heat1::after{content:'○'}
 @media(max-width:700px){#md>.acts{position:sticky;bottom:-14px;background:var(--panel);margin:10px -12px -14px;padding:10px 12px 14px;border-top:1px solid var(--line);z-index:3}.st>div:last-child:nth-child(odd){grid-column:1/-1}}
 .avl{max-height:55vh;overflow:auto}.avl .avi{display:flex;gap:8px;align-items:flex-start;padding:8px 6px;border-bottom:1px solid var(--line)}.avl .avi.nw{background:rgba(255,212,0,.12)}.avl .avi small{display:block;opacity:.75}.avl .avt{white-space:nowrap;font-size:12px;opacity:.8;min-width:72px}.avk{font-weight:800}.avk.a{color:#1f9d4c}.avk.r{color:#e44}.avk.d{color:#e44}
+.mlw{overflow:auto;max-height:42vh}.mlt{width:100%;border-collapse:collapse;font-size:14px}.mlt td,.mlt th{padding:6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}.mlt tr.mln td{background:rgba(255,212,0,.08)}.mlt input{width:22px;height:22px}.mlb{display:inline-block;border-radius:10px;padding:1px 7px;margin:1px 3px 1px 0;font-weight:800;font-size:12px}.mlb.g{background:#1f9d4c;color:#fff}.mlb.y{background:#f4c20d;color:#000}.mlb.r{background:#c62828;color:#fff}.mlpv{margin-top:10px}.mlpb td{white-space:normal!important}.mlpb{overflow-x:hidden!important}.mlpb{background:#fff;color:#111;border-radius:8px;padding:12px;max-height:45vh;overflow:auto}
+@media(max-width:700px){.mlt th:nth-child(5),.mlt td:nth-child(5){display:none}.mlt td,.mlt th{padding:5px 3px;font-size:13px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -280,7 +282,7 @@ td.auA.ok3,td.auA.dw,td.auA.heat1{box-shadow:inset 0 0 0 3px #e00000!important}
     <a href="#" class="nx" data-act="inst" hidden>⬇️ Installa l'app</a>
     <a href="#" class="nx" data-act="imp">⚙️ Impostazioni</a>
     <a href="#" class="nx" data-act="esci">↪ Esci</a>
-    <span id="appVer" hidden>🛠 Ultimo aggiornamento app: 11/12/2026 16:08</span>
+    <span id="appVer" hidden>🛠 Ultimo aggiornamento app: 11/12/2026 16:35</span>
   </nav>
 </header>
 <main id="main"><div id="load">Caricamento dati…</div></main><div id="toasts" aria-live="polite"></div>
@@ -625,7 +627,7 @@ function statoRisposte(){
 document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('rsp'))S.rspOpen=e.target.open},true);
 function vElenco(){
   const cs=corsiY();if(!cs.length)return'<p>Nessun corso nel '+S.y+'. Aggiungili dal <a href="#calendario">calendario</a>.</p>';
-  let h='<div class="bar"><strong>PROGRAMMA CORSI '+S.y+'</strong><span class="note">'+cs.length+' corsi'+(S.canEdit?' · clicca una riga per modificare':'')+'</span><button class="btn g" id="pdf">Stampa (PDF)</button></div>';
+  let h='<div class="bar"><strong>PROGRAMMA CORSI '+S.y+'</strong><span class="note">'+cs.length+' corsi'+(S.canEdit?' · clicca una riga per modificare':'')+'</span><button class="btn g" id="pdf">Stampa (PDF)</button>'+(S.isOwner?'<button class="btn r" id="mailAll">📧 Invia corsi agli istruttori</button>':'')+'</div>';
   const mine=!S.isOwner&&myIstr();
   let gH='';for(const t of TIPI_SN){const l=cs.filter(c=>c.tipo===t.k);if(!l.length)continue;
     const gS=SANIT.includes(t.k);if(gH!==String(gS)){gH=String(gS);const n=cs.filter(c=>SANIT.includes(c.tipo)===gS).length;h+='<h3 class="elh">'+(gS?'Corsi sanitari':'Corsi laici (non sanitari)')+' <span class="note">· '+n+' cors'+(n===1?'o':'i')+'</span></h3>'}
@@ -1251,6 +1253,66 @@ function pdfCorsi(){
     y+=3}
   return P.out();
 }
+// ---------- 📧 Invia corsi: un'email per persona con i suoi corsi e le variazioni ----------
+const GHV=!!window.IRC_CONFIG;
+const mTurno=t=>t==='G'?'giornata':t==='M'?'mattina':'pomeriggio';
+function mSnap(c,id){return{data:c.data,turno:c.turno,orario:c.orario||'',aula:c.aula||'',tipo:c.tipo,stato:c.stato||'ok',ruolo:c.dir===id?'Direttore':'Istruttore',gg:c.gg||1}}
+function mDesc(x){const d=new Date(x.data+'T12:00');return GGS[d.getDay()]+' '+fmtD(x.data)+' '+mTurno(x.turno)+(x.orario?' '+x.orario:'')}
+function mPlan(id){const today=ds(new Date().getFullYear(),new Date().getMonth(),new Date().getDate());const sent=(S.inviati?.[id]?.c)||{};
+  const cur=S.corsi.filter(c=>persone(c).includes(id)&&c.data>=today).sort((a,b)=>(a.data+a.turno).localeCompare(b.data+b.turno));
+  const act=cur.filter(c=>c.stato!=='annullato');const nw=[],mod=[],rem=[];
+  for(const c of act){const o=sent[c.id],n=mSnap(c,id);if(!o){nw.push(c);continue}const ch=[];
+    if(o.data!==n.data||o.turno!==n.turno||o.orario!==n.orario)ch.push(['Quando',mDesc(o),mDesc(n)]);if(o.aula!==n.aula)ch.push(['Aula',o.aula||'—',n.aula||'—']);if(o.tipo!==n.tipo)ch.push(['Corso',TK[o.tipo]?.n||o.tipo,TK[n.tipo]?.n||n.tipo]);if(o.ruolo!==n.ruolo)ch.push(['Ruolo',o.ruolo,n.ruolo]);
+    if(ch.length)mod.push({c,ch})}
+  for(const[cid,o] of Object.entries(sent)){if(o.data<today||o.stato==='annullato')continue;const c=S.corsi.find(x=>x.id===cid);
+    if(!c)rem.push({o,why:'Corso eliminato'});else if(c.stato==='annullato')rem.push({o,why:'Corso annullato'});else if(!persone(c).includes(id))rem.push({o,why:'Non sei più in questo corso'})}
+  if(!S.inviati?.[id])return{act,nw:[],mod:[],rem:[],n:0,first:1,last:0};
+  return{act,nw,mod,rem,n:nw.length+mod.length+rem.length,last:S.inviati?.[id]?.t||0}}
+function mHtml(id,p){const i=iById(id);const nm=i?.nome||'';const nmOf=x=>iById(x)?.nome||x;
+  const box=(col,bg,ic,ti,rows)=>rows.length?'<div style="border-left:5px solid '+col+';background:'+bg+';padding:10px 14px;margin:12px 0;border-radius:6px"><div style="font-weight:700;color:'+col+';margin-bottom:6px">'+ic+' '+ti+' ('+rows.length+')</div>'+rows.join('')+'</div>':'';
+  const line=c=>'<div style="margin:4px 0"><b>'+esc(mDesc(c))+'</b> · '+esc(TK[c.tipo]?.n||c.tipo)+(c.aula?' · '+esc(c.aula):'')+' · <i>'+(c.dir===id?'Direttore':'Istruttore')+'</i></div>';
+  let h='<div style="font-family:Arial,sans-serif;font-size:15px;color:#111;max-width:640px"><p>Ciao '+esc(nm)+',</p><p>'+(p.n?'ci sono <b>novità nei tuoi corsi</b>. Le variazioni sono in alto, sotto trovi l\'elenco completo aggiornato.':(p.first?'ti invio l\'elenco dei tuoi prossimi corsi.':'ti invio l\'elenco aggiornato dei tuoi prossimi corsi. Nessuna variazione dall\'ultimo invio.'))+'</p>';
+  h+=box('#1f9d4c','#eaf7ee','🆕','NUOVI CORSI',p.nw.map(line));
+  h+=box('#d48a00','#fff6e0','✏️','CORSI CAMBIATI',p.mod.map(({c,ch})=>'<div style="margin:6px 0"><b>'+esc(TK[c.tipo]?.n||c.tipo)+'</b> · '+esc(mDesc(c))+ch.map(([k,a,b])=>'<div style="margin-left:10px">'+esc(k)+': <s style="color:#888">'+esc(a)+'</s> → <b style="color:#b00">'+esc(b)+'</b></div>').join('')+'</div>'));
+  h+=box('#c62828','#fdecea','❌','NON PIÙ IN PROGRAMMA',p.rem.map(({o,why})=>'<div style="margin:4px 0"><s>'+esc(mDesc(o))+' · '+esc(TK[o.tipo]?.n||o.tipo)+'</s> · <b style="color:#c62828">'+esc(why)+'</b></div>'));
+  h+='<h3 style="margin:18px 0 6px;font-size:16px">📅 Tutti i tuoi prossimi corsi ('+p.act.length+')</h3>';
+  h+=p.act.length?'<table style="border-collapse:collapse;width:100%;font-size:14px">'+p.act.map(c=>{const nw=p.nw.includes(c),md=p.mod.some(x=>x.c===c);return'<tr style="background:'+(nw?'#eaf7ee':md?'#fff6e0':'#fff')+'"><td style="padding:6px;border-bottom:1px solid #ddd;white-space:nowrap"><b>'+esc(mDesc(c))+'</b></td><td style="padding:6px;border-bottom:1px solid #ddd">'+esc(TK[c.tipo]?.n||c.tipo)+(c.aula?'<br><small>'+esc(c.aula)+'</small>':'')+'</td><td style="padding:6px;border-bottom:1px solid #ddd"><small>'+(c.dir?'Dir. '+esc(nmOf(c.dir)):'')+((c.istr||[]).filter(x=>x!==c.dir).length?'<br>con '+esc((c.istr||[]).filter(x=>x!==c.dir&&x!==id).map(nmOf).join(', ')||'—'):'')+'</small></td><td style="padding:6px;border-bottom:1px solid #ddd">'+(nw?'🆕':md?'✏️':'')+'</td></tr>'}).join('')+'</table>':'<p>Nessun corso in programma.</p>';
+  return h+'<p style="margin-top:16px">A presto,<br>Andrea</p><p style="font-size:12px;color:#777">Messaggio dall\'app Formazione · Corsi IRC. Puoi vedere i corsi anche nell\'app, in "I miei corsi".</p></div>'}
+function mText(id,p){const t=[];const nm=iById(id)?.nome||'';t.push('Ciao '+nm+',','');if(p.n)t.push('NOVITÀ NEI TUOI CORSI','');
+  if(p.nw.length){t.push('🆕 NUOVI CORSI');p.nw.forEach(c=>t.push('  + '+mDesc(c)+' · '+(TK[c.tipo]?.n||c.tipo)+(c.aula?' · '+c.aula:'')));t.push('')}
+  if(p.mod.length){t.push('✏️ CORSI CAMBIATI');p.mod.forEach(({c,ch})=>{t.push('  * '+(TK[c.tipo]?.n||c.tipo)+' · '+mDesc(c));ch.forEach(([k,a,b])=>t.push('      '+k+': prima '+a+' → ora '+b))});t.push('')}
+  if(p.rem.length){t.push('❌ NON PIÙ IN PROGRAMMA');p.rem.forEach(({o,why})=>t.push('  - '+mDesc(o)+' · '+(TK[o.tipo]?.n||o.tipo)+' → '+why));t.push('')}
+  t.push('📅 TUTTI I TUOI PROSSIMI CORSI ('+p.act.length+')');p.act.forEach(c=>t.push('  '+(p.nw.includes(c)?'[NUOVO] ':p.mod.some(x=>x.c===c)?'[CAMBIATO] ':'')+mDesc(c)+' · '+(TK[c.tipo]?.n||c.tipo)+(c.aula?' · '+c.aula:'')+(c.dir===id?' · Direttore':'')));
+  t.push('','A presto,','Andrea');return t.join('\n')}
+async function mMark(ids,onlyCid){const all={...(S.inviati||{})};const now=Date.now();for(const id of ids){const e={t:now,c:{...((all[id]&&all[id].c)||{})}};
+    if(onlyCid){const c=S.corsi.find(x=>x.id===onlyCid);if(c&&persone(c).includes(id)&&c.stato!=='annullato')e.c[onlyCid]=mSnap(c,id);else delete e.c[onlyCid]}
+    else{e.c={};for(const c of S.corsi)if(persone(c).includes(id)&&c.stato!=='annullato')e.c[c.id]=mSnap(c,id)}
+    if(!onlyCid)all[id]=e;else all[id]={...(all[id]||{}),c:e.c}}
+  S.inviati=all;try{await S.db.doc('privato/inviati').set(all)}catch(er){}}
+async function mSend(to,subject,body,htmlBody){let mcp=null;try{mcp=await claude.use('mcp')}catch(er){}if(!mcp)throw{code:'no_mcp'};return mcp.callTool('Gmail','send_message',{to,subject,body,...(GHV?{}:{htmlBody})})}
+const mErr=er=>{const c2=er?.code;return c2==='no_mcp'?'L\'invio email non è disponibile in questa visualizzazione: ricarica la pagina.':c2==='needs_reauth'?'Gmail va ricollegato: claude.ai → Impostazioni → Connettori.':c2==='server_not_connected'?'Gmail non è collegato: aggiungilo in claude.ai → Impostazioni → Connettori.':c2==='approval_required'||c2==='not_in_manifest'?'Serve la tua autorizzazione a usare Gmail da questa pagina: riprova e consenti.':c2==='server_unavailable'||c2==='upstream_error'?'Gmail non ha risposto: controlla in Posta inviata prima di riprovare.':'Invio non riuscito ('+(c2||'errore')+').'};
+function mailDialog(){if(!S.isOwner)return;let sel=null,prev=null;
+  const draw=()=>{const ppl=IS().filter(i=>i.attivo!==false).map(i=>({i,p:mPlan(i.id),em:(S.contatti?.[i.id]?.email||'').trim()})).filter(x=>x.p.act.length||x.p.rem.length);
+    if(!sel)sel=new Set(ppl.filter(x=>(x.p.n||x.p.first)&&x.em&&x.i.id!==(myIstr()||'iA')).map(x=>x.i.id));
+    const ok=ppl.filter(x=>x.em),no=ppl.filter(x=>!x.em);const nSel=ok.filter(x=>sel.has(x.i.id)).length;
+    let h='<h3>📧 Invia corsi agli istruttori</h3><p class="note" style="margin-top:0">Ognuno riceve <b>una sola email</b> con i suoi prossimi corsi. In alto le <b>variazioni dall\'ultimo invio</b> (🆕 nuovi, ✏️ cambiati, ❌ tolti o annullati). Non parte nulla finché non premi Invia.</p>';
+    h+='<div class="bar" style="margin:4px 0"><button class="btn g" data-ms="nov">Solo chi ha novità</button><button class="btn g" data-ms="all">Tutti</button><button class="btn g" data-ms="none">Nessuno</button></div>';
+    h+='<div class="mlw"><table class="mlt"><thead><tr><th></th><th>Persona</th><th>Corsi</th><th>Novità</th><th>Ultimo invio</th><th></th></tr></thead><tbody>'+ok.map(x=>'<tr class="'+(x.p.n?'mln':'')+'"><td><input type="checkbox" data-mc="'+esc(x.i.id)+'"'+(sel.has(x.i.id)?' checked':'')+'></td><td><b>'+esc(x.i.nome)+'</b></td><td>'+x.p.act.length+'</td><td>'+(x.p.n?(x.p.nw.length?'<span class="mlb g">🆕 '+x.p.nw.length+'</span>':'')+(x.p.mod.length?'<span class="mlb y">✏️ '+x.p.mod.length+'</span>':'')+(x.p.rem.length?'<span class="mlb r">❌ '+x.p.rem.length+'</span>':''):x.p.first?'<span class="mlb g">primo invio</span>':'<span class="note">nessuna</span>')+'</td><td class="note">'+(x.p.last?new Date(x.p.last).toLocaleDateString('it-IT'):'mai')+'</td><td><button class="btn g" data-mp="'+esc(x.i.id)+'">👁'+(PH()?'':' Anteprima')+'</button>'+(GHV?' <button class="btn g" data-mo="'+esc(x.i.id)+'">✉️ Apri</button>':'')+'</td></tr>').join('')+'</tbody></table></div>';
+    if(no.length)h+='<p class="note">Senza email (aggiungila in Istruttori): '+esc(no.map(x=>x.i.nome).join(', '))+'</p>';
+    if(prev){const x=ppl.find(y=>y.i.id===prev);if(x)h+='<div class="mlpv"><div class="note" style="margin-bottom:4px">Anteprima per <b>'+esc(x.i.nome)+'</b> · oggetto: '+esc(mSubj(x.p))+'</div><div class="mlpb">'+mHtml(x.i.id,x.p)+'</div></div>'}
+    h+='<div class="acts"><div><button class="btn g" data-close="1">Chiudi</button></div><div>'+(GHV?'<span class="note">Su questa versione si apre il programma di posta, una persona alla volta (✉️ Apri).</span>':'<button class="btn r" id="mGo"'+(nSel?'':' disabled')+'>Invia a '+nSel+(nSel===1?' persona':' persone')+'</button>')+'</div></div><div id="mE" class="note" style="margin-top:8px"></div>';
+    md.innerHTML=h;md._ppl=ppl};
+  draw();ov.classList.add('on');
+  md.onchange=e=>{const c=e.target.closest('[data-mc]');if(!c)return;if(c.checked)sel.add(c.dataset.mc);else sel.delete(c.dataset.mc);draw()};
+  md.onclick=async e=>{const b=e.target.closest('button');if(!b)return;const out=md.querySelector('#mE');
+    if(b.dataset.close)return closeM();
+    if(b.dataset.ms){const ppl=md._ppl.filter(x=>x.em);sel=new Set(b.dataset.ms==='all'?ppl.map(x=>x.i.id):b.dataset.ms==='nov'?ppl.filter(x=>x.p.n||x.p.first).map(x=>x.i.id):[]);return draw()}
+    if(b.dataset.mp){prev=prev===b.dataset.mp?null:b.dataset.mp;draw();md.querySelector('.mlpv')?.scrollIntoView({block:'nearest'});return}
+    if(b.dataset.mo){const x=md._ppl.find(y=>y.i.id===b.dataset.mo);try{await mSend([x.em],mSubj(x.p),mText(x.i.id,x.p),mHtml(x.i.id,x.p));await mMark([x.i.id]);out.textContent='Email preparata per '+x.i.nome+': premi Invia nel programma di posta.';draw()}catch(er){out.textContent=mErr(er)}return}
+    if(b.id==='mGo'){const list=md._ppl.filter(x=>x.em&&sel.has(x.i.id));b.disabled=true;let okN=0;const bad=[];
+      for(const x of list){out.textContent='Invio '+(okN+bad.length+1)+' di '+list.length+'…';try{await mSend([x.em],mSubj(x.p),mText(x.i.id,x.p),mHtml(x.i.id,x.p));okN++;await mMark([x.i.id])}catch(er){bad.push(x.i.nome+': '+mErr(er));if(er?.code==='no_mcp'||er?.code==='server_not_connected'||er?.code==='needs_reauth')break}}
+      sel=new Set();prev=null;draw();md.querySelector('#mE').innerHTML='✓ Inviate '+okN+' email.'+(bad.length?'<br>Non inviate: '+esc(bad.join(' · ')):'')}}}
+function mSubj(p){return '[Corsi IRC] '+(p.first?'I tuoi prossimi corsi':p.n?'Novità nei tuoi corsi ('+[p.nw.length?p.nw.length+' nuovi':'',p.mod.length?p.mod.length+' cambiati':'',p.rem.length?p.rem.length+' tolti':''].filter(Boolean).join(', ')+')':'I tuoi prossimi corsi')}
 function msgCorso(c,kind){
   const t=TK[c.tipo]||TK.ALTRO;const[y,m,d]=c.data.split('-');const gd=new Date(+y,+m-1,+d).toLocaleDateString('it-IT',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'});
   const head=kind==='del'?'Corso eliminato':c.stato==='annullato'?'Corso ANNULLATO':kind==='new'?'Nuovo corso':'Corso modificato';
@@ -1268,8 +1330,9 @@ function notifyModal(c,kind){
     '<div class="w"><div style="font-size:13px;font-weight:600;margin-bottom:4px">Destinatari email</div><div class="seg"><button data-who="corso" class="'+(who==='corso'?'on':'')+'">Istruttori del corso</button><button data-who="tutti" class="'+(who==='tutti'?'on':'')+'">Tutti gli istruttori</button></div>'+
     '<p class="note">'+withMail.length+' con email'+(withMail.length?': '+esc(withMail.map(i=>i.nome).join(', ')):'')+(noMail.length?'<br>Senza email (aggiungila nella scheda Istruttori): '+esc(noMail.map(i=>i.nome).join(', ')):'')+'</p></div></div>'+
     '<div class="acts"><div><button class="btn g" data-close="1">Non avvisare</button></div><div><button class="btn g" id="nCopy">Copia testo</button><a class="btn g" id="nWa" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center" href="https://wa.me/?text='+encodeURIComponent(txt)+'">WhatsApp</a><button class="btn r" id="nMail"'+(withMail.length?'':' disabled')+'>Prepara email ('+withMail.length+')</button></div></div><div id="nE" class="note" style="margin-top:8px"></div>';
-    md._to=withMail.map(i=>S.contatti[i.id].email.trim());
+    md._to=withMail.map(i=>S.contatti[i.id].email.trim());md._ids=withMail.map(i=>i.id);
   };
+  const withMailIds=()=>md._ids||[];
   draw();ov.classList.add('on');
   md.onchange=null;md.oninput=e=>{if(e.target.id==='nT'){const a=md.querySelector('#nWa');if(a)a.href='https://wa.me/?text='+encodeURIComponent(e.target.value)}};
   md.onclick=async e=>{const b=e.target.closest('button,a');if(!b)return;const out=md.querySelector('#nE');
@@ -1280,7 +1343,7 @@ function notifyModal(c,kind){
     if(b.id==='nMail'){const body=md.querySelector('#nT').value,to=md._to;if(!to.length)return;b.disabled=true;out.textContent='Invio in corso…';
       let mcp=null;try{mcp=await claude.use('mcp')}catch(er){}
       if(!mcp){out.textContent='L\'invio email non è disponibile in questa visualizzazione: ricarica la pagina.';b.disabled=false;return}
-      try{await mcp.callTool('Gmail','send_message',{to,subject:'[Corsi IRC] '+body.split('\n')[0],body});out.textContent='Email preparata nel tuo programma di posta per '+to.length+' destinatari: controlla e premi Invia.';b.textContent='Aperta';}
+      try{await mcp.callTool('Gmail','send_message',{to,subject:'[Corsi IRC] '+body.split('\n')[0],body});out.textContent='Email preparata nel tuo programma di posta per '+to.length+' destinatari: controlla e premi Invia.';b.textContent='Aperta';if(who==='corso')mMark(withMailIds(),c.id)}
       catch(er){const c2=er?.code;b.disabled=false;out.textContent=c2==='needs_reauth'?'Gmail va ricollegato: claude.ai → Impostazioni → Connettori.':c2==='server_not_connected'?'Gmail non è collegato: aggiungilo in claude.ai → Impostazioni → Connettori.':c2==='approval_required'||c2==='not_in_manifest'?'Serve la tua autorizzazione a usare Gmail da questa pagina: riprova e consenti.':c2==='server_unavailable'||c2==='upstream_error'?'Gmail non ha risposto: controlla in Posta inviata prima di riprovare, potrebbe essere partita.':'Invio non riuscito ('+(c2||'errore')+').'}}
   };
 }
@@ -1390,6 +1453,7 @@ main.addEventListener('click',e=>{
   if(t.id==='aulaM'){S.auleMode=!S.auleMode;S.auleNoteMode=false;return render()}
   if(t.id==='aulaN'){S.auleNoteMode=!S.auleNoteMode;return render()}
   {const an=t.closest('[data-and]');if(an){const[d,tt]=an.dataset.and.split('|');document.getElementById('sgPop').className='';return aulaModal(d,tt)}}
+  if(t.id==='mailAll'){mailDialog();return}
   if(t.id==='pdf'){dl('Calendario corsi '+S.y+'.pdf',pdfCorsi());return}
   const ic=t.closest('[data-ics]');if(ic){const who=S.isOwner&&location.hash==='#mese'?(S.calI||S.myReg?.istr||(iById('iA')?'iA':IS()[0]?.id)):S.isOwner?(S.myReg?.istr||'iA'):myIstr();const k=ic.dataset.ics,inM=c=>+c.data.slice(5,7)===(S.cM??0)+1,isMe=c=>persone(c).includes(who),sg=iById(who)?.sigla||'miei',mt=k.endsWith('M')?' '+MESI[S.cM??0].toLowerCase():'';
     if(k==='due'||k==='dueM'){const base=corsiY().filter(c=>k==='due'||inM(c));(async()=>{await dl('Corsi miei'+mt+' '+S.y+'.ics',ics(base.filter(isMe),who,{name:'Corsi miei',color:'#FFD400',cname:'gold'}));await dl('Altri corsi'+mt+' '+S.y+'.ics',ics(base.filter(c=>!isMe(c)),null,{name:'Altri corsi',color:'#9A9A9A',cname:'gray'}))})();return}
@@ -1479,7 +1543,7 @@ function newsPanel(){const nw=newsNew();if(!nw.length&&!S.newsOpen)return '';con
   return h+'</tbody></table></div></details>'}
 // ---------- avvisi variazioni corsi (istruttori: i propri; coordinatori: tutti) ----------
 S.avvSeen=+LS.get('irc-seenc',0);S.avvT=null;
-function avvPush(e){if(!S.isOwner)return;const l=[...((S.avv&&S.avv.l)||[])];l.push({t:Date.now(),...e});const nl=l.slice(-150);S.avv={l:nl};S.db.doc('avvisi/corsi').set({l:nl}).catch(()=>{})}
+function avvPush(e){if(!S.isOwner)return;const l=[...((S.avv&&S.avv.l)||[])];l.push({t:Date.now(),nome:TK[e.tipo]?.n||e.tipo,...e});const nl=l.slice(-150);S.avv={l:nl};S.db.doc('avvisi/corsi').set({l:nl}).catch(()=>{})}
 function avvAll(){return((S.avv&&S.avv.l)||[]).slice().sort((a,b)=>b.t-a.t)}
 function avvMine(){const me=myIstr();if(isCoord())return avvAll();return me?avvAll().filter(e=>(e.p||[]).includes(me)):[]}
 function avvInfo(e){const me=myIstr();const q=fmtD(e.data)+' · '+(e.turno==='G'?'giornata':e.turno==='M'?'mattina':'pomeriggio')+(e.orario?' '+e.orario:'')+(e.aula?' · '+e.aula:'');let k,cl='';
@@ -1643,6 +1707,7 @@ render();
   sub('aule',a=>{const o={},n={};for(const d of a){o[d.id]=d.slots||[];n[d.id]=d.note||{}}S.aule=o;S.auleNote=n});
   if(S.isOwner){
     sub('reg',a=>{S.regs=Object.fromEntries(a.map(r=>[r.id,r]));S.regsLoaded=1;autoLink();syncCt();const ids=a.map(r=>r.id);if(ids.length&&S.u?.profiles)S.u.profiles(ids).then(ps=>{for(const id of ids)S.pnames[id]=ps?.[id]?.name||'';render()}).catch(()=>{})});
+    db.doc('privato/inviati').onSnapshot(s=>{S.inviati=s.exists?{...s.data()}:{};render()},()=>{});
     db.doc('privato/cestino').onSnapshot(s=>{S.cestino=s.exists?{...s.data()}:{};render()},()=>{});
     db.doc('privato/contatti').onSnapshot(s=>{S.contatti=s.exists?{...s.data()}:{};const f=!S.ready.contatti;S.ready.contatti=1;if(f)syncCt();render()},()=>{});
     db.doc('privato/turni').onSnapshot(s=>{S.turniAdm=s.exists?{...s.data()}:{};render()},()=>{});
