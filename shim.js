@@ -47,8 +47,8 @@
     'auth/invalid-credential': 'Email o password non corrette.',
     'auth/invalid-login-credentials': 'Email o password non corrette.',
     'auth/email-already-in-use': 'Esiste già un account con questa email: usa "Accedi".',
-    'auth/weak-password': 'Password troppo debole: almeno 12 caratteri, con maiuscole, minuscole e numeri.',
-    'auth/password-does-not-meet-requirements': 'Password troppo debole: almeno 12 caratteri, con maiuscole, minuscole e numeri.',
+    'auth/weak-password': 'Password troppo debole: almeno 8 caratteri, con almeno una lettera e un numero.',
+    'auth/password-does-not-meet-requirements': 'Password troppo debole: almeno 8 caratteri, con almeno una lettera e un numero.',
     'auth/requires-recent-login': 'Per sicurezza esci e rientra, poi riprova.',
     'auth/too-many-requests': 'Troppi tentativi: riprova tra qualche minuto.',
     'auth/network-request-failed': 'Connessione assente: controlla internet e riprova.'
@@ -74,7 +74,7 @@
       '<form id="fbF">' +
       (up ? '<label>Nome e cognome<input id="fbN" autocomplete="name" required></label>' : '') +
       '<label>Email<input id="fbE" type="email" autocomplete="email" required></label>' +
-      (fg ? '' : '<label>Password<input id="fbP" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" required minlength="' + (up ? 12 : 6) + '"></label>' + (up ? '<p style="margin:4px 0 0;font-size:12px">Almeno 12 caratteri, con maiuscole, minuscole e numeri.</p>' : '') + '<label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="fbS" type="checkbox" style="width:auto;min-height:0"> Computer condiviso (esci alla chiusura)</label>') +
+      (fg ? '' : '<label>Password<input id="fbP" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" required minlength="' + (up ? 8 : 6) + '"></label>' + (up ? '<p style="margin:4px 0 0;font-size:12px">Almeno 8 caratteri, con almeno una lettera e un numero.</p>' : '') + '<label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="fbS" type="checkbox" style="width:auto;min-height:0"> Computer condiviso (esci alla chiusura)</label>') +
       '<button type="submit">' + (up ? 'Crea account' : fg ? 'Invia il link' : 'Accedi') + '</button></form>' +
       '<div class="err" id="fbErr"></div>' +
       (up || fg ? '<button class="lnk" data-m="in">Ho già un account: accedi</button>' : '<button class="lnk" data-m="up">Non hai un account? Registrati</button><button class="lnk" data-m="reset">Password dimenticata?</button>') +
@@ -89,7 +89,7 @@
         const pw = b.querySelector('#fbP').value;
         try { await auth.setPersistence(b.querySelector('#fbS').checked ? firebase.auth.Auth.Persistence.SESSION : firebase.auth.Auth.Persistence.LOCAL); } catch (e) { }
         if (up) {
-          if (!(pw.length >= 12 && /[a-z]/.test(pw) && /[A-Z]/.test(pw) && /[0-9]/.test(pw))) { er.textContent = ERR['auth/weak-password']; return; }
+          if (!(pw.length >= 8 && /[a-zA-Z]/.test(pw) && /[0-9]/.test(pw))) { er.textContent = ERR['auth/weak-password']; return; }
           const nome = b.querySelector('#fbN').value.trim();
           const cr = await auth.createUserWithEmailAndPassword(email, pw);
           await cr.user.updateProfile({ displayName: nome });

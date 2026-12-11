@@ -17,7 +17,7 @@ Il codice è già pronto. Questi passaggi li puoi fare solo tu, perché servono 
 1. Authentication → Metodo di accesso: lascia attivo **solo Email/Password**.
 2. Authentication → Impostazioni → **Domini autorizzati**: lascia solo il dominio dell'app (es. `nome-progetto.web.app`) e `localhost`. Togli tutti gli altri.
 3. Authentication → Impostazioni → **Protezione dall'enumerazione delle email**: attivala.
-4. Authentication → Impostazioni → **Criteri password**: almeno 12 caratteri, con maiuscole, minuscole e numeri, in modalità "Richiedi". Questa voce compare dopo il passaggio a Identity Platform, che è gratuito fino a 50.000 utenti al mese.
+4. Authentication → Impostazioni → **Criteri password**: almeno 8 caratteri, con lettere e numeri, in modalità "Richiedi". Questa voce compare dopo il passaggio a Identity Platform, che è gratuito fino a 50.000 utenti al mese.
 5. **Verifica in due passaggi per te:** Authentication → Impostazioni → Autenticazione a più fattori → TOTP (app tipo Google Authenticator). Scrivimi quando l'hai attivata e aggiungo nell'app la schermata per il codice.
 
 ## 3. Firebase – Database
@@ -49,7 +49,7 @@ Google Cloud Console → API e servizi → Credenziali → la chiave "Browser ke
 - Fai ogni mese la copia dall'app: Istruttori → Copia di sicurezza. Conservala offline.
 
 ## Già attivo nell'app
-- Registrazione con password robusta (12+ caratteri, maiuscole, minuscole e numeri).
+- Registrazione con password di almeno 8 caratteri con lettere e numeri.
 - **Email confermata obbligatoria** per tutti prima di entrare.
 - Nessun accesso finché non abiliti la persona dal pannello **Accessi**.
 - **Uscita automatica** dopo 30 minuti di inattività (si cambia in `config.js` → `inattivitaMinuti`).
