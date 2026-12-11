@@ -1,0 +1,236 @@
+// ============================================================
+//  Ponte tra l'app e Firebase: login con email e password,
+//  database Firestore, scaricamento file, email tramite il
+//  programma di posta. Non serve modificarlo.
+// ============================================================
+(function () {
+  'use strict';
+  const C = window.IRC_CONFIG || {};
+  const ADMIN = (C.admin || []).map(e => String(e).trim().toLowerCase());
+  const css = `
+  #fbx{position:fixed;inset:0;z-index:9999;background:#1a1a1a;color:#fff;display:flex;align-items:center;justify-content:center;padding:16px;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+  #fbx .card{background:#fff;color:#1a1a1a;border-radius:14px;padding:26px 24px;width:100%;max-width:380px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+  #fbx h1{margin:0 0 4px;font-size:22px}#fbx h1 b{color:#c0392b}
+  #fbx p{margin:6px 0 14px;color:#555;font-size:14px}
+  #fbx label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+  #fbx input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #bbb;border-radius:8px;font:inherit;min-height:44px}
+  #fbx button{width:100%;margin-top:16px;padding:11px;border:0;border-radius:8px;background:#1a1a1a;color:#fff;font:inherit;font-weight:700;cursor:pointer;min-height:44px}
+  #fbx button.g{background:#eee;color:#1a1a1a;margin-top:8px}
+  #fbx .lnk{background:none;color:#1a1a1a;text-decoration:underline;font-weight:400;padding:4px;margin-top:6px;min-height:0}
+  #fbx .err{color:#c0392b;font-size:14px;min-height:1.2em;margin-top:10px}
+  #fbx .ok{color:#1e7d32}
+  #fbOut{position:fixed;bottom:12px;right:12px;z-index:50;display:flex;gap:6px}
+  #fbOut button{border:1px solid #1a1a1a;background:#1a1a1a;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);border-radius:7px;padding:6px 10px;font:13px system-ui,sans-serif;cursor:pointer}
+  #fbAcc{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto;font:15px/1.45 system-ui,sans-serif}
+  #fbAcc .card{background:#fff;color:#1a1a1a;border-radius:12px;padding:20px;width:100%;max-width:720px}
+  #fbAcc table{width:100%;border-collapse:collapse;margin-top:10px}#fbAcc td,#fbAcc th{border-bottom:1px solid #ddd;padding:8px 6px;text-align:left;font-size:14px}
+  #fbAcc button{border:1px solid #bbb;background:#fff;border-radius:7px;padding:6px 12px;cursor:pointer;font:inherit}
+  #fbAcc button.on{background:#1e7d32;color:#fff;border-color:#1e7d32}`;
+  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+
+  const configured = C.firebase && C.firebase.apiKey && !/INCOLLA/.test(C.firebase.apiKey);
+  let auth = null, fs = null;
+  if (configured) {
+    firebase.initializeApp(C.firebase);
+    // App Check: solo richieste dalla vostra app (attivo se in config.js c'è la chiave reCAPTCHA)
+    if (C.appCheckSiteKey && firebase.appCheck) { try { firebase.appCheck().activate(new firebase.appCheck.ReCaptchaV3Provider(C.appCheckSiteKey), true); } catch (e) { console.warn('App Check', e); } }
+    auth = firebase.auth();
+    try { auth.languageCode = 'it'; } catch (e) { }
+    fs = firebase.firestore();
+    try { fs.settings({ ignoreUndefinedProperties: true, merge: true }); } catch (e) { }
+  }
+
+  const ERR = {
+    'auth/invalid-email': 'Email non valida.',
+    'auth/user-not-found': 'Email o password non corrette.',
+    'auth/wrong-password': 'Email o password non corrette.',
+    'auth/invalid-credential': 'Email o password non corrette.',
+    'auth/invalid-login-credentials': 'Email o password non corrette.',
+    'auth/email-already-in-use': 'Esiste già un account con questa email: usa "Accedi".',
+    'auth/weak-password': 'Password troppo debole: almeno 12 caratteri, con maiuscole, minuscole e numeri.',
+    'auth/password-does-not-meet-requirements': 'Password troppo debole: almeno 12 caratteri, con maiuscole, minuscole e numeri.',
+    'auth/requires-recent-login': 'Per sicurezza esci e rientra, poi riprova.',
+    'auth/too-many-requests': 'Troppi tentativi: riprova tra qualche minuto.',
+    'auth/network-request-failed': 'Connessione assente: controlla internet e riprova.'
+  };
+  const msg = e => ERR[e && e.code] || ('Errore: ' + ((e && (e.code || e.message)) || 'sconosciuto'));
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  let box = null;
+  function screen(html) {
+    if (!box) { box = document.createElement('div'); box.id = 'fbx'; document.body.appendChild(box); }
+    box.innerHTML = '<div class="card"><h1>Corsi <b>IRC</b></h1>' + html + '</div>';
+    box.style.display = 'flex';
+    return box;
+  }
+  function hideScreen() { if (box) box.style.display = 'none'; }
+  const isAdmin = u => !!u && !!u.email && ADMIN.includes(u.email.toLowerCase());
+
+  function loginScreen(mode) {
+    mode = mode || 'in';
+    const up = mode === 'up', fg = mode === 'reset';
+    const b = screen(
+      '<p>' + (up ? 'Crea il tuo account. Dopo la registrazione l\'amministratore deve abilitarti.' : fg ? 'Scrivi la tua email: ti mandiamo il link per scegliere una nuova password.' : 'Accedi con la tua email e la tua password.') + '</p>' +
+      '<form id="fbF">' +
+      (up ? '<label>Nome e cognome<input id="fbN" autocomplete="name" required></label>' : '') +
+      '<label>Email<input id="fbE" type="email" autocomplete="email" required></label>' +
+      (fg ? '' : '<label>Password<input id="fbP" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" required minlength="' + (up ? 12 : 6) + '"></label>' + (up ? '<p style="margin:4px 0 0;font-size:12px">Almeno 12 caratteri, con maiuscole, minuscole e numeri.</p>' : '') + '<label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="fbS" type="checkbox" style="width:auto;min-height:0"> Computer condiviso (esci alla chiusura)</label>') +
+      '<button type="submit">' + (up ? 'Crea account' : fg ? 'Invia il link' : 'Accedi') + '</button></form>' +
+      '<div class="err" id="fbErr"></div>' +
+      (up || fg ? '<button class="lnk" data-m="in">Ho già un account: accedi</button>' : '<button class="lnk" data-m="up">Non hai un account? Registrati</button><button class="lnk" data-m="reset">Password dimenticata?</button>') +
+      (C.contattoRecupero ? '<p style="margin:14px 0 0;font-size:13px;color:#555">Problemi di accesso o di password? Scrivi a <b>Andrea Lepri</b>: <a href="mailto:' + esc(C.contattoRecupero) + '">' + esc(C.contattoRecupero) + '</a></p>' : ''));
+    b.querySelectorAll('[data-m]').forEach(x => x.onclick = () => loginScreen(x.dataset.m));
+    b.querySelector('#fbF').onsubmit = async ev => {
+      ev.preventDefault();
+      const er = b.querySelector('#fbErr'); er.className = 'err'; er.textContent = '…';
+      const email = b.querySelector('#fbE').value.trim();
+      try {
+        if (fg) { await auth.sendPasswordResetEmail(email); er.className = 'err ok'; er.textContent = 'Fatto: controlla la tua email (anche nello spam).'; return; }
+        const pw = b.querySelector('#fbP').value;
+        try { await auth.setPersistence(b.querySelector('#fbS').checked ? firebase.auth.Auth.Persistence.SESSION : firebase.auth.Auth.Persistence.LOCAL); } catch (e) { }
+        if (up) {
+          if (!(pw.length >= 12 && /[a-z]/.test(pw) && /[A-Z]/.test(pw) && /[0-9]/.test(pw))) { er.textContent = ERR['auth/weak-password']; return; }
+          const nome = b.querySelector('#fbN').value.trim();
+          const cr = await auth.createUserWithEmailAndPassword(email, pw);
+          await cr.user.updateProfile({ displayName: nome });
+          await fs.doc('utenti/' + cr.user.uid).set({ nome, email: email.toLowerCase(), creato: Date.now() });
+          try { await cr.user.sendEmailVerification(); } catch (e) { }
+          gate(cr.user);
+        } else {
+          await auth.signInWithEmailAndPassword(email, pw);
+        }
+      } catch (e) { er.className = 'err'; er.textContent = msg(e); }
+    };
+  }
+
+  let resolveReady, current = null, started = false;
+  const ready = new Promise(r => resolveReady = r);
+
+  async function gate(u) {
+    current = u;
+    {
+      if (!u.emailVerified) {
+        const b = screen('<p>Prima di entrare conferma la tua email con il link che ti abbiamo mandato, poi premi "Ho confermato".</p><button id="fbV">Ho confermato</button><button class="g" id="fbR">Rimanda il link</button><button class="g" id="fbX">Esci</button><div class="err" id="fbErr"></div>');
+        b.querySelector('#fbV').onclick = async () => { await u.reload(); await u.getIdToken(true); gate(auth.currentUser); };
+        b.querySelector('#fbR').onclick = async () => { try { await u.sendEmailVerification(); b.querySelector('#fbErr').textContent = 'Link inviato.'; } catch (e) { b.querySelector('#fbErr').textContent = msg(e); } };
+        b.querySelector('#fbX').onclick = () => auth.signOut();
+        return;
+      }
+      if (isAdmin(u)) return enter(u);
+    }
+    let ok = false;
+    try { ok = (await fs.doc('abilitati/' + u.uid).get()).exists; } catch (e) { ok = false; }
+    if (ok) return enter(u);
+    try { const s = await fs.doc('utenti/' + u.uid).get(); if (!s.exists) await fs.doc('utenti/' + u.uid).set({ nome: u.displayName || '', email: (u.email || '').toLowerCase(), creato: Date.now() }); } catch (e) { }
+    const b = screen('<p>Ciao ' + esc(u.displayName || u.email) + ', il tuo account è registrato.</p><p>Ora l\'amministratore deve abilitarti. Quando ti avvisa, premi "Controlla di nuovo".</p><button id="fbC">Controlla di nuovo</button><button class="g" id="fbX">Esci</button>');
+    b.querySelector('#fbC').onclick = () => gate(u);
+    b.querySelector('#fbX').onclick = () => auth.signOut();
+  }
+
+  let idleT = null, revU = null;
+  function watchIdle() {
+    const min = +(C.inattivitaMinuti || 30); if (!min) return;
+    const reset = () => { clearTimeout(idleT); idleT = setTimeout(async () => { await auth.signOut(); location.reload(); }, min * 60000); };
+    ['pointerdown', 'keydown', 'scroll', 'touchstart', 'visibilitychange'].forEach(ev => addEventListener(ev, reset, { passive: true }));
+    reset();
+  }
+  async function watchRevoke(u) {
+    if (revU) revU();
+    let t0 = 0; try { t0 = new Date((await u.getIdTokenResult()).authTime).getTime(); } catch (e) { }
+    revU = fs.doc('config/sicurezza').onSnapshot(s => { const r = s.exists ? +s.data().revoca || 0 : 0; if (r && t0 && r > t0) { auth.signOut().then(() => location.reload()); } }, () => { });
+  }
+  function enter(u) {
+    hideScreen();
+    addTopButtons(u);
+    watchIdle(); watchRevoke(u);
+    if (!started) { started = true; resolveReady(u); }
+  }
+
+  function addTopButtons(u) {
+    let t = document.getElementById('fbOut');
+    if (!t) { t = document.createElement('div'); t.id = 'fbOut'; document.body.appendChild(t); }
+    t.innerHTML = (isAdmin(u) ? '<button id="fbAccB" title="Abilita gli istruttori registrati">Accessi</button><button id="fbRevB" title="Chiude subito tutte le sessioni aperte, compresa la tua">Esci da tutti i dispositivi</button>' : '') + '<button id="fbLogout" title="' + esc(u.email) + '">Esci</button>';
+    t.querySelector('#fbLogout').onclick = async () => { await auth.signOut(); location.reload(); };
+    const a = t.querySelector('#fbAccB'); if (a) a.onclick = accessPanel;
+    const rv = t.querySelector('#fbRevB'); if (rv) rv.onclick = async () => { if (!confirm('Chiudere tutte le sessioni su tutti i dispositivi? Tutti, tu compreso, dovranno rientrare con la password.')) return; try { await fs.doc('config/sicurezza').set({ revoca: Date.now() + 1000 }); } catch (er) { alert(msg(er)); return; } await auth.signOut(); location.reload(); };
+  }
+
+  // Pannello amministratore: chi si è registrato e chi è abilitato
+  function accessPanel() {
+    const ov = document.createElement('div'); ov.id = 'fbAcc';
+    ov.innerHTML = '<div class="card"><h2 style="margin:0">Accessi</h2><p style="color:#555;margin:6px 0">Chi si registra compare qui. Abilitalo per fargli vedere il calendario e inserire le disponibilità. Poi, nella scheda Istruttori → Registrazioni, collega l\'account al nominativo giusto.</p><div id="fbAccL">Caricamento…</div><h3 style="margin:18px 0 4px">Importa una copia di sicurezza</h3><p style="color:#555;margin:0 0 6px;font-size:14px">Scegli il file JSON scaricato dall\'app (Istruttori → Copia di sicurezza). I documenti con lo stesso nome vengono sovrascritti.</p><input type="file" id="fbImp" accept=".json,application/json"><div id="fbImpO" style="margin-top:6px;font-size:14px"></div><button id="fbAccC" style="margin-top:14px">Chiudi</button></div>';
+    document.body.appendChild(ov);
+    let users = [], ab = {};
+    const draw = () => {
+      const l = ov.querySelector('#fbAccL');
+      if (!users.length) { l.textContent = 'Nessuno si è ancora registrato.'; return; }
+      l.innerHTML = '<table><thead><tr><th>Nome</th><th>Email</th><th></th></tr></thead><tbody>' + users.sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).map(x =>
+        '<tr><td>' + esc(x.nome) + '</td><td>' + esc(x.email) + '</td><td><button data-ab="' + esc(x.id) + '" class="' + (ab[x.id] ? 'on' : '') + '">' + (ab[x.id] ? 'Abilitato ✓' : 'Abilita') + '</button></td></tr>').join('') + '</tbody></table>';
+    };
+    const u1 = fs.collection('utenti').onSnapshot(s => { users = s.docs.map(d => ({ id: d.id, ...d.data() })); draw(); }, e => ov.querySelector('#fbAccL').textContent = msg(e));
+    const u2 = fs.collection('abilitati').onSnapshot(s => { ab = {}; s.docs.forEach(d => ab[d.id] = 1); draw(); }, () => { });
+    ov.querySelector('#fbImp').onchange = async ev => {
+      const f = ev.target.files[0], o = ov.querySelector('#fbImpO'); if (!f) return;
+      try {
+        const j = JSON.parse(await f.text()); const docs = j.docs || {}; const keys = Object.keys(docs).filter(k => k.split('/').length === 2);
+        if (!keys.length) { o.textContent = 'Il file non contiene dati.'; return; }
+        if (!confirm('Importare ' + keys.length + ' documenti?')) return;
+        for (let i = 0; i < keys.length; i += 400) { const b = fs.batch(); keys.slice(i, i + 400).forEach(k => b.set(fs.doc(k), docs[k])); await b.commit(); o.textContent = 'Importati ' + Math.min(i + 400, keys.length) + ' di ' + keys.length + '…'; }
+        o.textContent = 'Importazione completata: ' + keys.length + ' documenti.';
+      } catch (er) { o.textContent = 'Importazione non riuscita: ' + msg(er); }
+    };
+    ov.onclick = async e => {
+      if (e.target === ov || e.target.id === 'fbAccC') { u1(); u2(); ov.remove(); return; }
+      const b = e.target.closest('[data-ab]'); if (!b) return;
+      const id = b.dataset.ab;
+      try { if (ab[id]) { if (confirm('Togliere l\'accesso a questa persona?')) await fs.doc('abilitati/' + id).delete(); } else await fs.doc('abilitati/' + id).set({ da: Date.now() }); } catch (er) { alert(msg(er)); }
+    };
+  }
+
+  // Tutti leggono tutto ciò che le regole permettono; le regole del database fanno il resto
+  function dbFor(u) { return fs; }
+
+  function download({ filename, data }) {
+    const ext = String(filename).split('.').pop().toLowerCase();
+    const type = { pdf: 'application/pdf', ics: 'text/calendar', json: 'application/json', csv: 'text/csv' }[ext] || 'application/octet-stream';
+    const blob = data instanceof Blob ? data : new Blob([data], { type });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  // Le email si aprono nel programma di posta, con i destinatari in copia nascosta
+  const mail = {
+    async callTool(server, tool, args) {
+      const to = (args.to || []).join(',');
+      const url = 'mailto:?bcc=' + encodeURIComponent(to) + '&subject=' + encodeURIComponent(args.subject || '') + '&body=' + encodeURIComponent(args.body || '');
+      location.href = url;
+      return { ok: true };
+    }
+  };
+
+  window.claude = {
+    async use(name) {
+      const u = await ready;
+      if (name === 'db') return dbFor(u);
+      if (name === 'user') return {
+        isOwner: async () => isAdmin(u),
+        canEdit: async () => true,
+        id: async () => u.uid,
+        profiles: async ids => {
+          const out = {};
+          await Promise.all(ids.map(async id => { try { const s = await fs.doc('utenti/' + id).get(); if (s.exists) out[id] = { name: (s.data().nome || '') + (s.data().email ? ' · ' + s.data().email : '') }; } catch (e) { } }));
+          return out;
+        }
+      };
+      if (name === 'downloads') return { save: async o => download(o) };
+      if (name === 'mcp') return mail;
+      throw Object.assign(new Error('non disponibile'), { code: 'unavailable' });
+    }
+  };
+
+  function boot() {
+    if (!configured) { screen('<p>L\'app non è ancora collegata a Firebase.</p><p>Apri il file <b>config.js</b> e incolla la configurazione del tuo progetto Firebase, come spiegato in LEGGIMI.md.</p>'); return; }
+    auth.onAuthStateChanged(u => { if (u) gate(u); else { if (started) location.reload(); else loginScreen('in'); } });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();

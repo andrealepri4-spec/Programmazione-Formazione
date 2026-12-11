@@ -1,0 +1,64 @@
+rules_version = '2';
+// Regole di sicurezza del database (Firestore) — protezione massima.
+// IMPORTANTE: sostituisci LA_TUA_EMAIL@esempio.it con la tua email
+// (la stessa di config.js), tutta in minuscolo. Poi pubblica le regole
+// da Firebase → Firestore Database → Regole.
+// Tutto ciò che non è permesso qui sotto è VIETATO.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null && request.auth.token.email_verified == true; }
+    // "Esci da tutti i dispositivi": vale solo chi ha fatto l'accesso dopo l'ultima revoca
+    function fresh() {
+      let p = /databases/$(database)/documents/config/sicurezza;
+      return !exists(p) || request.auth.token.auth_time * 1000 > get(p).data.revoca;
+    }
+    function admin() {
+      return signed() && fresh()
+        && request.auth.token.email.lower() in ['la_tua_email@esempio.it'];
+    }
+    function me(id) { return signed() && request.auth.uid == id; }
+    function abilitato() {
+      return admin() || (signed() && fresh() && exists(/databases/$(database)/documents/abilitati/$(request.auth.uid)));
+    }
+    function anni() { return ['y2024','y2025','y2026','y2027','y2028','y2029','y2030','y2031','y2032','y2033','y2034','y2035']; }
+
+    // Chi l'amministratore ha abilitato: solo lui scrive
+    match /abilitati/{uid} { allow read: if admin() || me(uid); allow write: if admin(); }
+
+    // Profilo creato alla registrazione: solo nome, email (la propria) e data
+    match /utenti/{uid} {
+      allow read: if admin() || me(uid);
+      allow create, update: if me(uid)
+        && request.resource.data.keys().hasOnly(['nome', 'email', 'creato'])
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 80
+        && request.resource.data.email == request.auth.token.email.lower();
+      allow delete: if admin();
+    }
+
+    // Registrazione nell'app: ognuno solo la propria, con campi limitati
+    match /reg/{uid} {
+      allow read: if admin() || (abilitato() && me(uid));
+      allow write: if admin() || (abilitato() && me(uid)
+        && request.resource.data.keys().hasOnly(['istr', 'nome', 'qualAgg', 'agg', 'turni'])
+        && request.resource.data.size() <= 5);
+    }
+
+    // Disponibilità: gli abilitati le vedono, ognuno modifica solo la propria
+    match /disp/{id} {
+      allow read: if abilitato();
+      allow write: if admin() || (abilitato() && me(id)
+        && request.resource.data.keys().hasOnly(['istr', 'nome', 'agg', 'log'].concat(anni()))
+        );
+    }
+
+    // Contatti, tariffe, compensi, pagamenti, storico completo: SOLO amministratore
+    match /privato/{id} { allow read, write: if admin(); }
+
+    // Istruttori, corsi, aule, impostazioni, ruoli, statistiche per coordinatori:
+    // lettura agli abilitati, scrittura SOLO amministratore
+    match /{coll}/{id} {
+      allow read: if abilitato() && !(coll in ['abilitati', 'utenti', 'reg', 'disp', 'privato']);
+      allow write: if admin() && !(coll in ['abilitati', 'utenti', 'reg', 'disp', 'privato']);
+    }
+  }
+}
