@@ -190,7 +190,7 @@
         const keys = Object.keys(docs);
         if (!keys.length) { o.textContent = 'Il file non contiene dati.'; return; }
         if (!confirm('Importare ' + keys.length + ' documenti?')) return;
-        for (let i = 0; i < keys.length; i += 400) { const b = fs.batch(); keys.slice(i, i + 400).forEach(k => b.set(fs.doc(k), docs[k])); await b.commit(); o.textContent = 'Importati ' + Math.min(i + 400, keys.length) + ' di ' + keys.length + '…'; }
+        for (let i = 0; i < keys.length; i += 400) { const b = fs.batch(); keys.slice(i, i + 400).forEach(k => b.set(fs.doc(k), enc(docs[k]))); await b.commit(); o.textContent = 'Importati ' + Math.min(i + 400, keys.length) + ' di ' + keys.length + '…'; }
         o.textContent = 'Importazione completata: ' + keys.length + ' documenti.';
       } catch (er) { o.textContent = 'Importazione non riuscita: ' + msg(er); }
     };
@@ -202,8 +202,31 @@
     };
   }
 
+  // Firestore non accetta tabelle dentro tabelle (array di array) né valori "undefined":
+  // in scrittura le tabelle interne diventano {__a:[...]}, in lettura tornano com'erano.
+  const isPlain = v => v && typeof v === 'object' && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null);
+  function enc(v) {
+    if (Array.isArray(v)) return v.filter(x => x !== undefined).map(x => Array.isArray(x) ? { __a: enc(x) } : enc(x));
+    if (isPlain(v)) { const o = {}; for (const [k, x] of Object.entries(v)) { if (x === undefined || k === '') continue; o[k] = enc(x); } return o; }
+    if (typeof v === 'number' && !isFinite(v)) return null;
+    return v;
+  }
+  function dec(v) {
+    if (Array.isArray(v)) return v.map(dec);
+    if (isPlain(v)) { const ks = Object.keys(v); if (ks.length === 1 && ks[0] === '__a' && Array.isArray(v.__a)) return dec(v.__a); const o = {}; for (const k of ks) o[k] = dec(v[k]); return o; }
+    return v;
+  }
+  const wSnap = s => ({ get exists() { return s.exists; }, id: s.id, ref: s.ref, data: () => { const d = s.data(); return d === undefined ? undefined : dec(d); } });
+  const wQuery = q => { const docs = q.docs.map(wSnap); return { docs, size: q.size, empty: q.empty, forEach: f => docs.forEach(f) }; };
+  const wSub = (ref, wrap, a, b, c) => typeof a === 'function' ? ref.onSnapshot(x => a(wrap(x)), b) : ref.onSnapshot(a, x => b(wrap(x)), c);
+  const wDoc = r => ({ id: r.id, path: r.path, _r: r,
+    set: (d, o) => o ? r.set(enc(d), o) : r.set(enc(d)), update: d => r.update(enc(d)), delete: () => r.delete(),
+    get: o => r.get(o).then(wSnap), onSnapshot: (a, b, c) => wSub(r, wSnap, a, b, c) });
+  const wCol = c => ({ id: c.id, path: c.path, doc: id => wDoc(id === undefined ? c.doc() : c.doc(id)),
+    get: o => c.get(o).then(wQuery), onSnapshot: (a, b, c2) => wSub(c, wQuery, a, b, c2) });
+  const wdb = { doc: p => wDoc(fs.doc(p)), collection: p => wCol(fs.collection(p)) };
   // Tutti leggono tutto ciò che le regole permettono; le regole del database fanno il resto
-  function dbFor(u) { return fs; }
+  function dbFor(u) { return wdb; }
 
   function download({ filename, data }) {
     const ext = String(filename).split('.').pop().toLowerCase();
