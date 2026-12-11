@@ -266,6 +266,31 @@
     }
   };
 
+  // ===== Installa l'app (PC, Android, iPhone/iPad) =====
+  let instEvt = null;
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEvt = e; });
+  addEventListener('appinstalled', () => { instEvt = null; });
+  if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
+  function instBox(html) {
+    const o = document.createElement('div');
+    o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+    o.innerHTML = '<div style="background:#fff;color:#111;max-width:460px;width:100%;border-radius:16px;padding:20px 22px;font:16px/1.45 Ubuntu,system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.4)"><h2 style="margin:0 0 10px;font-size:20px">⬇️ Installa l\'app</h2>' + html + '<button style="margin-top:14px;width:100%;min-height:44px;border:0;border-radius:10px;background:#ca102f;color:#fff;font:inherit;font-weight:700">Chiudi</button></div>';
+    o.onclick = e => { if (e.target === o || e.target.tagName === 'BUTTON') o.remove(); };
+    document.body.appendChild(o);
+  }
+  async function installa() {
+    if (standalone()) return instBox('<p>L\'app è già installata e la stai usando come app. 👍</p>');
+    if (instEvt) { instEvt.prompt(); try { await instEvt.userChoice; } catch (e) { } instEvt = null; return; }
+    if (isIOS()) return instBox('<p><b>iPhone e iPad</b> (con <b>Safari</b>):</p><ol style="padding-left:20px;margin:6px 0"><li>tocca il pulsante <b>Condividi</b> <span style="font-size:20px">⎋</span> (il quadrato con la freccia in su), in basso o in alto;</li><li>scorri e scegli <b>Aggiungi alla schermata Home</b>;</li><li>tocca <b>Aggiungi</b>.</li></ol><p>L\'icona <b>Formazione</b> comparirà tra le tue app. Se usi Chrome su iPhone, apri prima questa pagina in Safari.</p>');
+    if (/android/i.test(navigator.userAgent)) return instBox('<p><b>Android</b> (con <b>Chrome</b>):</p><ol style="padding-left:20px;margin:6px 0"><li>tocca il menu <b>⋮</b> in alto a destra;</li><li>scegli <b>Installa app</b> oppure <b>Aggiungi a schermata Home</b>;</li><li>conferma con <b>Installa</b>.</li></ol>');
+    instBox('<p><b>Computer</b> (con <b>Chrome</b> o <b>Edge</b>):</p><ol style="padding-left:20px;margin:6px 0"><li>nella barra dell\'indirizzo, a destra, clicca l\'icona <b>Installa</b> (un monitor con la freccia);</li><li>oppure apri il menu <b>⋮</b> / <b>…</b> → <b>Trasmetti, salva e condividi</b> → <b>Installa pagina come app</b> (Chrome) o <b>App</b> → <b>Installa questo sito come app</b> (Edge);</li><li>conferma con <b>Installa</b>.</li></ol><p>Con <b>Safari su Mac</b>: menu <b>File</b> → <b>Aggiungi al Dock</b>.</p>');
+  }
+  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-act="inst"]'); if (!a) return; e.preventDefault(); installa(); }, true);
+  const showInst = () => { const a = document.querySelector('[data-act="inst"]'); if (a) a.hidden = standalone(); };
+  new MutationObserver(showInst).observe(document.documentElement, { childList: true, subtree: true }); addEventListener('load', showInst);
+
   function boot() {
     if (!configured) { screen('<p>L\'app non è ancora collegata a Firebase.</p><p>Apri il file <b>config.js</b> e incolla la configurazione del tuo progetto Firebase, come spiegato in LEGGIMI.md.</p>'); return; }
     auth.onAuthStateChanged(u => { if (u) gate(u); else { if (started) location.reload(); else loginScreen('in'); } });
