@@ -283,7 +283,7 @@ td.auA.ok3,td.auA.dw,td.auA.heat1{box-shadow:inset 0 0 0 3px #e00000!important}
     <a href="#" class="nx" data-act="inst" hidden>⬇️ Installa l'app</a>
     <a href="#" class="nx" data-act="imp">⚙️ Impostazioni</a>
     <a href="#" class="nx" data-act="esci">↪ Esci</a>
-    <span id="appVer" hidden>🛠 Ultimo aggiornamento app: 11/12/2026 17:20</span>
+    <span id="appVer" hidden>🛠 Ultimo aggiornamento app: 11/12/2026 17:35</span>
   </nav>
 </header>
 <main id="main"><div id="load">Caricamento dati…</div></main><div id="toasts" aria-live="polite"></div>
@@ -999,7 +999,7 @@ function vIstrRO(){
   const op=S.iOpen||(S.iOpen={});const allOpen=all.length&&all.every(i=>op[i.id]);
   let h='<div class="bar" style="margin-bottom:6px"><strong>Istruttori</strong><button class="btn g" data-iall="'+(allOpen?'0':'1')+'">'+(allOpen?'Chiudi tutte le qualifiche':'Apri tutte le qualifiche')+'</button><span class="note">Sola consultazione</span></div>';
   h+='<table class="t tc ti ist"><colgroup><col style="width:2em"><col><col style="width:5em"><col style="width:5em"><col style="width:17em"></colgroup><thead><tr><th></th><th>Nome</th><th>Sigla</th><th>Attivo</th><th>Qualifiche</th></tr></thead><tbody>'+all.map(i=>{const o=!!op[i.id];const nq=qOf(i).length;
-    let r='<tr class="'+(i.attivo===false?'off':'')+(o?' iop':'')+'"><td><button class="itog" data-itog="'+esc(i.id)+'" aria-expanded="'+o+'" aria-label="Mostra qualifiche">'+(o?'▾':'▸')+'</button></td><td>'+esc(i.nome)+(i.direttore?' <span class="note">· direttore</span>':'')+(i.id==='iA'?' <span class="crd">Amministratore</span>':(S.ruoli?.coord||[]).includes(i.id)?' <span class="crd">Coordinatore</span>':'')+'</td><td><b style="color:var(--acc)">'+esc(i.sigla)+'</b></td><td style="text-align:center">'+(i.attivo!==false?'✓':'—')+'</td><td><button class="itog q" data-itog="'+esc(i.id)+'">'+nq+' qualific'+(nq===1?'a':'he')+' <span aria-hidden="true">'+(o?'▴':'▾')+'</span></button></td></tr>';
+    let r='<tr class="'+(i.attivo===false?'off':'')+(o?' iop':'')+'"><td><button class="itog" data-itog="'+esc(i.id)+'" aria-expanded="'+o+'" aria-label="Mostra qualifiche">'+(o?'▾':'▸')+'</button></td><td>'+esc(i.nome)+(i.direttore?' <span class="note">· direttore</span>':'')+((S.ruoli?.coord||[]).includes(i.id)||i.id==='iA'?' <span class="crd">Coordinatore</span>':'')+'</td><td><b style="color:var(--acc)">'+esc(i.sigla)+'</b></td><td style="text-align:center">'+(i.attivo!==false?'✓':'—')+'</td><td><button class="itog q" data-itog="'+esc(i.id)+'">'+nq+' qualific'+(nq===1?'a':'he')+' <span aria-hidden="true">'+(o?'▴':'▾')+'</span></button></td></tr>';
     if(o)r+='<tr class="idet"><td></td><td colspan="4"><div class="qcell">'+qOf(i).map(q=>qChip(q,{})).join('')+'</div></td></tr>';
     return r}).join('')+'</tbody></table>';
   return h;
@@ -1109,7 +1109,7 @@ function backupDati(){const docs={};const strip=o=>{const c={...o};delete c.id;r
   const ad=(k,o)=>{if(o&&typeof o==='object'&&Object.keys(o).length)docs[k]=strip(o)};ad('config/link',S.link);ad('config/ruoli',S.ruoli);ad('privato/pagamenti',S.pag);ad('privato/turni',S.turniAdm);
   dl('corsi-irc-backup-'+today+'.json',JSON.stringify({app:'corsi-irc',creato:new Date().toISOString(),docs},null,1))}
 async function dl(filename,data){let d=null;try{d=await claude.use('downloads')}catch(e){}if(!d){alertMsg('Lo scaricamento non è disponibile in questa visualizzazione: ricarica la pagina.');return}
-  try{await d.save({filename,data})}catch(e){if(e?.code==='host_unavailable')alertMsg('Questa app non può salvare file: ricarica la pagina.');else if(e?.code!=='declined')alertMsg('Non riesco a scaricare il file ('+(e?.code||'errore')+').')}}
+  try{await d.save({filename,data})}catch(e){if(e?.code==='rate_limited')alertMsg('Troppi download in poco tempo: aspetta un minuto e riprova.');else if(e?.code==='host_unavailable')alertMsg('Questa app non può salvare file: ricarica la pagina.');else if(e?.code!=='declined')alertMsg('Non riesco a scaricare il file ('+(e?.code||'errore')+').')}}
 function mkPDF(){
   const W=841.89,H=595.28,K=72/25.4,pages=[];let cs=null;const f=n=>(Math.round(n*100)/100).toString();
   const rgb=h=>{h=String(h).replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');return[0,2,4].map(i=>f(parseInt(h.slice(i,i+2),16)/255)).join(' ')};
