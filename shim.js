@@ -172,7 +172,22 @@
     ov.querySelector('#fbImp').onchange = async ev => {
       const f = ev.target.files[0], o = ov.querySelector('#fbImpO'); if (!f) return;
       try {
-        const j = JSON.parse(await f.text()); const docs = j.docs || {}; const keys = Object.keys(docs).filter(k => k.split('/').length === 2);
+        const j = JSON.parse(await f.text()); const raw = j.docs || {}; const docs = {};
+        // Gli account della versione Claude non esistono qui: niente registrazioni né collegamenti vecchi;
+        // le disponibilità salvate dagli istruttori con il loro account vanno nella colonna dell'istruttore (m_<id>).
+        const link = (raw['config/link'] || {});
+        for (const k of Object.keys(raw)) {
+          const [c, id] = k.split('/'); if (!id || k.split('/').length !== 2) continue;
+          if (c === 'reg' || c === 'utenti' || c === 'abilitati' || k === 'config/link' || k === 'config/sicurezza') continue;
+          if (c === 'disp' && !id.startsWith('m_')) {
+            const d = raw[k] || {}; const ist = link[id] || '';
+            if (!ist) continue; const t = 'disp/m_' + ist; const cur = docs[t] || raw[t] || { istr: ist, nome: d.nome || '' };
+            const m = { ...cur }; for (const y of Object.keys(d)) if (/^y\d{4}$/.test(y)) m[y] = Array.from(new Set([...(cur[y] || []), ...(d[y] || [])]));
+            m.agg = Math.max(+cur.agg || 0, +d.agg || 0); delete m.log; docs[t] = m; continue;
+          }
+          if (!docs[k]) docs[k] = raw[k];
+        }
+        const keys = Object.keys(docs);
         if (!keys.length) { o.textContent = 'Il file non contiene dati.'; return; }
         if (!confirm('Importare ' + keys.length + ' documenti?')) return;
         for (let i = 0; i < keys.length; i += 400) { const b = fs.batch(); keys.slice(i, i + 400).forEach(k => b.set(fs.doc(k), docs[k])); await b.commit(); o.textContent = 'Importati ' + Math.min(i + 400, keys.length) + ' di ' + keys.length + '…'; }

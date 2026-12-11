@@ -931,6 +931,7 @@ function backupDati(){const docs={};const strip=o=>{const c={...o};delete c.id;r
   for(const [k,d] of Object.entries(S.disp))docs['disp/'+k]=strip(d);for(const k of Object.keys(S.aule))docs['aule/'+k]={slots:S.aule[k]||[],note:S.auleNote[k]||{}};
   if(S.cfg&&Object.keys(S.cfg).length)docs['config/main']=strip(S.cfg);docs['privato/contatti']=S.contatti||{};docs['privato/tariffe']=S.tariffe||{};
   for(const [y,d] of Object.entries(S.storico||{}))docs['privato/st'+y]=strip(d);
+  const ad=(k,o)=>{if(o&&typeof o==='object'&&Object.keys(o).length)docs[k]=strip(o)};ad('config/link',S.link);ad('config/ruoli',S.ruoli);ad('privato/pagamenti',S.pag);ad('privato/turni',S.turniAdm);
   dl('corsi-irc-backup-'+today+'.json',JSON.stringify({app:'corsi-irc',creato:new Date().toISOString(),docs},null,1))}
 async function dl(filename,data){let d=null;try{d=await claude.use('downloads')}catch(e){}if(!d){alertMsg('Lo scaricamento non è disponibile in questa visualizzazione: ricarica la pagina.');return}
   try{await d.save({filename,data})}catch(e){if(e?.code==='host_unavailable')alertMsg('Questa app non può salvare file: ricarica la pagina.');else if(e?.code!=='declined')alertMsg('Non riesco a scaricare il file ('+(e?.code||'errore')+').')}}
