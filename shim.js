@@ -13,7 +13,7 @@
   #fbx h1{margin:0 0 4px;font-size:22px}#fbx h1 b{color:#c0392b}
   #fbx p{margin:6px 0 14px;color:#555;font-size:14px}
   #fbx label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
-  #fbx input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #bbb;border-radius:8px;font:inherit;min-height:44px}
+  #fbx input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #bbb;border-radius:8px;font:inherit;min-height:44px}#fbx input,#fbx select,#fbx textarea,#fbAcc input,#fbAcc select{background:#fff!important;color:#111!important;-webkit-text-fill-color:#111!important;caret-color:#111!important;color-scheme:light!important}#fbx input::placeholder{color:#888!important;-webkit-text-fill-color:#888!important}#fbx input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #fff inset!important;-webkit-text-fill-color:#111!important}
   #fbx button{width:100%;margin-top:16px;padding:11px;border:0;border-radius:8px;background:#1a1a1a;color:#fff;font:inherit;font-weight:700;cursor:pointer;min-height:44px}
   #fbx button.g{background:#eee;color:#1a1a1a;margin-top:8px}
   #fbx .lnk{background:none;color:#1a1a1a;text-decoration:underline;font-weight:400;padding:4px;margin-top:6px;min-height:0}
