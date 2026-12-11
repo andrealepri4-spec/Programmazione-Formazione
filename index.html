@@ -213,7 +213,7 @@ header{position:relative}header .top{padding-right:72px}#mFab{position:absolute;
 @media print{#mFab,#mPan{display:none!important}}
 #navB{display:none}body:not(.admm) #navB.pv:not([hidden]){display:inline-flex;align-items:center;gap:6px;margin-left:auto;background:rgba(0,0,0,.3);color:#fff;border:0;border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;order:9}body:not(.admm) #navB.pv i{display:none}body.admm #navB{display:inline-flex;align-items:center;gap:8px;background:#fff;color:#000;border:0;border-radius:14px;padding:7px 16px;font:inherit;font-size:16px;font-weight:800;letter-spacing:.02em;cursor:pointer;box-shadow:0 1px 3px #0004}nav .year{margin-left:14px;color:#fff}nav{align-items:center;padding-bottom:10px}body.admm #navB i{font-style:normal;font-size:12px;opacity:.6}body.admm #navB[data-n]::after{content:attr(data-n);background:#ffd400;color:#000;border-radius:10px;padding:1px 7px;font-size:12px;font-weight:800}
 body.admm nav{flex-wrap:wrap;overflow:visible}body.admm nav>a{display:none}body.admm nav.open{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px;padding-bottom:10px}body.admm nav.open>a{flex:1 1 100%}body.admm nav.open>a:not([hidden]){display:block;border-radius:8px;padding:11px 14px;background:rgba(255,255,255,.12);color:#fff;font-size:15px}body.admm nav.open>a.on{background:#fff;color:#000}body.admm nav.open>a.nx{background:rgba(0,0,0,.25)}
-nav a.nx{margin-left:auto}body:not(.admm) nav a.nx:not([data-act="esci"]):not([data-act="imp"]):not([data-act="ics"]):not([data-act="inst"]){display:none}nav a[hidden]{display:none!important}#fbOut{display:none!important}
+nav a.nx{margin-left:auto}body:not(.admm) nav a.nx:not([data-act="esci"]):not([data-act="imp"]):not([data-act="ics"]):not([data-act="inst"]){display:none}nav a[hidden]{display:none!important}#fbOut{display:none!important}#appVer{display:none}body.admm nav.open>#appVer:not([hidden]){display:block;flex:1 1 100%;text-align:right;font-size:11px;color:#fff;opacity:.75;padding:0 6px}
 #whoN{overflow:visible}#whoN .wn{padding:0 .35em .12em;overflow:visible}
 .rp .db:not(.dA),.rsg .db:not(.dA),.cvc .db:not(.dA){box-shadow:0 0 0 1.5px #000}.db.dA{background:#0d47a1!important;color:#fff!important;box-shadow:0 0 0 2px #fff,0 0 0 3.5px #0d47a1;font-weight:900;margin:0 3px;border-radius:4px}
 #whoN .wr{background:none!important;box-shadow:none!important;color:#fff!important;padding:0 4px!important;text-shadow:0 1px 2px #0006}
@@ -229,9 +229,9 @@ header .brand{display:contents}header #logoB{grid-column:1;grid-row:1}header .br
 #svT{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#333;color:#fff;border-radius:20px;padding:8px 18px;font-weight:700;font-size:14px;z-index:9999;box-shadow:0 2px 10px #0008;pointer-events:none}#svT.ok{background:#1f9d4c}
 @media(max-width:700px){
 header{padding:6px 10px 0!important}header h1{font-size:14px!important;line-height:1.1!important}
-#whoN{flex-direction:row!important;align-items:baseline!important;justify-content:center!important;gap:8px;flex-wrap:wrap}
+#whoN{flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:0}
 #whoN .wn{font-size:min(var(--wn,52px),30px)!important;line-height:1.1;padding-bottom:0!important}
-#whoN .wr{font-size:11px!important;margin-top:0!important}
+#whoN .wr{font-size:11px!important;margin-top:-2px!important;display:block!important;text-align:center}
 header nav{margin-top:4px!important}
 main table.dv small,main tr.off td,main .rtop .cpl,main tr.cmoff td,main tr.cmoff strong,main td>strong{font-size:11px}
 main summary{padding-top:7px;padding-bottom:7px}
@@ -277,6 +277,7 @@ td.auA.ok3,td.auA.dw,td.auA.heat1{box-shadow:inset 0 0 0 3px #e00000!important}
     <a href="#" class="nx" data-act="inst" hidden>⬇️ Installa l'app</a>
     <a href="#" class="nx" data-act="imp">⚙️ Impostazioni</a>
     <a href="#" class="nx" data-act="esci">↪ Esci</a>
+    <span id="appVer" hidden>🛠 Ultimo aggiornamento app: 11/12/2026 15:52</span>
   </nav>
 </header>
 <main id="main"><div id="load">Caricamento dati…</div></main><div id="toasts" aria-live="polite"></div>
@@ -391,7 +392,7 @@ function render(){
   document.getElementById('yL').textContent=S.y;
   {const nn=S.isOwner?newsNew().length:0;const da=document.querySelector('nav a[href="#disponibilita"]');if(da){if(nn)da.dataset.n=nn;else delete da.dataset.n}document.title=(nn?'('+nn+') ':'')+'Formazione - Corsi IRC - Programmazione'}
   {const w=document.getElementById('whoN');if(w){const id=myIstr();let it=id&&S.istr?.find(x=>x.id===id);if(!it&&S.isOwner)it=S.istr?.find(x=>x.id==='iA');const rg=S.myReg||S.regs?.[S.uid];const nf=n=>{const p=String(n||'').trim().split(/\s+/);return p.length>1?p[p.length-1]+' '+p.slice(0,-1).join(' '):p[0]||''};const nm=it?nf(it.nome):(rg?.nome?nf(rg.nome):'');const ro=S.isOwner?'Amministratore':it?((S.ruoli?.coord||[]).includes(it.id)?'Coordinatore':'Istruttore'):(rg?.nome?'Registrazione in attesa':'');const key=nm+'|'+ro;if(w.dataset.k!==key){w.dataset.k=key;w.innerHTML=nm?'<span class="wn"></span><span class="wr"></span>':'';if(nm){w.querySelector('.wn').textContent=nm;w.querySelector('.wr').textContent=ro}requestAnimationFrame(fitWho)}}}
-  {const adm=S.isOwner;document.body.classList.add('admm');const nb=document.getElementById('navB');nb.hidden=false;const cur=document.querySelector('nav a[href="#'+view()+'"]');nb.querySelector('span').textContent=cur?cur.textContent:'Menu';const nn=S.isOwner?newsNew().length:0;if(nn)nb.dataset.n=nn;else delete nb.dataset.n;
+  {const adm=S.isOwner;document.body.classList.add('admm');document.getElementById('appVer').hidden=!S.isOwner;const nb=document.getElementById('navB');nb.hidden=false;const cur=document.querySelector('nav a[href="#'+view()+'"]');nb.querySelector('span').textContent=cur?cur.textContent:'Menu';const nn=S.isOwner?newsNew().length:0;if(nn)nb.dataset.n=nn;else delete nb.dataset.n;
    const sh=(a,on)=>{const e=document.querySelector('nav [data-act="'+a+'"]');if(e)e.hidden=!on};sh('cambia',adm||!!S.prova);sh('adm',false);sh('acc',S.isOwner&&!!document.getElementById('fbAccB'));sh('rev',S.isOwner&&!!document.getElementById('fbRevB'))}
   const v=view();for(const a of document.querySelectorAll('nav a[href^="#"]:not(.nx)')){a.classList.toggle('on',a.getAttribute('href')==='#'+v);if(['#conteggi','#istruttori','#statistiche'].includes(a.getAttribute('href')))a.hidden=!S.isOwner&&!isCoord()}
   if(!S.db){main.innerHTML='<div id="load">'+(S.dbFail?'Il database non è raggiungibile: controlla la connessione e ricarica la pagina.':'Caricamento dati…')+'</div>';return}
