@@ -56,6 +56,7 @@ Google Cloud Console → API e servizi → Credenziali → la chiave "Browser ke
 - Casella **"Computer condiviso"** al login: si esce chiudendo il browser.
 - Pulsante **"Esci da tutti i dispositivi"**, solo per te: chiude subito ogni sessione aperta, per esempio se qualcuno perde il telefono. Le regole del database rifiutano le sessioni vecchie.
 - Ognuno può modificare solo le proprie disponibilità e la propria registrazione, e solo nei campi previsti.
+- **Protezioni della pagina anche su GitHub Pages** (che non legge `firebase.json`): regole di sicurezza dei contenuti (CSP) scritte dentro la pagina, nessun indirizzo completo passato ad altri siti, e blocco se qualcuno prova a inserire l'app dentro un altro sito.
 
 ## Telefono e computer
 L'app si installa con il logo del centro:

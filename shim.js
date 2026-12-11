@@ -1,3 +1,5 @@
+/* anti-clickjacking: GitHub Pages non invia frame-ancestors */
+try{if(window.top!==window.self){document.documentElement.style.display="none";window.top.location=window.self.location.href;}}catch(e){document.documentElement.style.display="none";}
 // ============================================================
 //  Ponte tra l'app e Firebase: login con email e password,
 //  database Firestore, scaricamento file, email tramite il
