@@ -1,8 +1,10 @@
 rules_version = '2';
 // Regole di sicurezza del database (Firestore) — protezione massima.
-// IMPORTANTE: sostituisci LA_TUA_EMAIL@esempio.it con la tua email
-// (la stessa di config.js), tutta in minuscolo. Poi pubblica le regole
-// da Firebase → Firestore Database → Regole.
+// Amministratore: andrea.lepri4@gmail.com (la stessa email di config.js, in minuscolo).
+// Pubblica da Firebase → Firestore Database → Regole.
+// Ruoli: amministratore = tutto; coordinatori (config/ruoli.coord) = in più le statistiche
+// senza compensi (cond/); istruttori = calendario, corsi, disponibilità di tutti in lettura,
+// e modificano solo la propria disponibilità, registrazione, turni e contatti.
 // Tutto ciò che non è permesso qui sotto è VIETATO.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -14,13 +16,20 @@ service cloud.firestore {
     }
     function admin() {
       return signed() && fresh()
-        && request.auth.token.email.lower() in ['la_tua_email@esempio.it'];
+        && request.auth.token.email.lower() in ['andrea.lepri4@gmail.com'];
     }
     function me(id) { return signed() && request.auth.uid == id; }
     function abilitato() {
       return admin() || (signed() && fresh() && exists(/databases/$(database)/documents/abilitati/$(request.auth.uid)));
     }
-    function anni() { return ['y2024','y2025','y2026','y2027','y2028','y2029','y2030','y2031','y2032','y2033','y2034','y2035']; }
+    function anni() { return ['y2024','y2025','y2026','y2027','y2028','y2029','y2030','y2031','y2032','y2033','y2034','y2035','y2036','y2037','y2038','y2039','y2040']; }
+    // Coordinatore: il suo account è collegato (config/link) a un istruttore elencato in config/ruoli.coord
+    function coord() {
+      let L = /databases/$(database)/documents/config/link;
+      let R = /databases/$(database)/documents/config/ruoli;
+      return abilitato() && exists(L) && exists(R)
+        && get(L).data.get(request.auth.uid, '') in get(R).data.get('coord', []);
+    }
 
     // Chi l'amministratore ha abilitato: solo lui scrive
     match /abilitati/{uid} { allow read: if admin() || me(uid); allow write: if admin(); }
@@ -39,8 +48,8 @@ service cloud.firestore {
     match /reg/{uid} {
       allow read: if admin() || (abilitato() && me(uid));
       allow write: if admin() || (abilitato() && me(uid)
-        && request.resource.data.keys().hasOnly(['istr', 'nome', 'qualAgg', 'agg', 'turni'])
-        && request.resource.data.size() <= 5);
+        && request.resource.data.keys().hasOnly(['istr', 'nome', 'qualAgg', 'agg', 'turni', 'email', 'tel'])
+        && request.resource.data.size() <= 7);
     }
 
     // Disponibilità: gli abilitati le vedono, ognuno modifica solo la propria
@@ -51,14 +60,17 @@ service cloud.firestore {
         );
     }
 
-    // Contatti, tariffe, compensi, pagamenti, storico completo: SOLO amministratore
+    // Contatti, tariffe, compensi, pagamenti, storico completo, avvisi letti: SOLO amministratore
     match /privato/{id} { allow read, write: if admin(); }
+
+    // Statistiche per coordinatori (copia senza compensi): solo coordinatori e amministratore
+    match /cond/{id} { allow read: if admin() || coord(); allow write: if admin(); }
 
     // Istruttori, corsi, aule, impostazioni, ruoli, statistiche per coordinatori:
     // lettura agli abilitati, scrittura SOLO amministratore
     match /{coll}/{id} {
-      allow read: if abilitato() && !(coll in ['abilitati', 'utenti', 'reg', 'disp', 'privato']);
-      allow write: if admin() && !(coll in ['abilitati', 'utenti', 'reg', 'disp', 'privato']);
+      allow read: if abilitato() && !(coll in ['abilitati', 'utenti', 'reg', 'disp', 'privato', 'cond']);
+      allow write: if admin() && !(coll in ['abilitati', 'utenti', 'reg', 'disp', 'privato', 'cond']);
     }
   }
 }

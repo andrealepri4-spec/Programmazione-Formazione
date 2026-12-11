@@ -59,7 +59,7 @@
   let box = null;
   function screen(html) {
     if (!box) { box = document.createElement('div'); box.id = 'fbx'; document.body.appendChild(box); }
-    box.innerHTML = '<div class="card"><h1>Corsi <b>IRC</b></h1>' + html + '</div>';
+    box.innerHTML = '<div class="card"><h1>Formazione<br><b>Programmazione</b></h1>' + html + '</div>';
     box.style.display = 'flex';
     return box;
   }
