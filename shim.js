@@ -120,8 +120,13 @@ try{if(window.top!==window.self){document.documentElement.style.display="none";w
       }
       if (isAdmin(u)) return enter(u);
     }
-    let ok = false;
-    try { ok = (await fs.doc('abilitati/' + u.uid).get()).exists; } catch (e) { ok = false; }
+    let ok = false, stop = false;
+    try { const d = await fs.doc('abilitati/' + u.uid).get(); ok = d.exists; stop = d.exists && d.data().stop === true; } catch (e) { ok = false; }
+    if (stop) {
+      const b = screen('<p>🔒 <b>Accesso disattivato</b></p><p>Il tuo profilo istruttore non è più attivo, quindi non puoi più usare l\'app.</p><p>Se pensi che sia un errore, contatta il coordinatore della formazione.</p><button class="g" id="fbX">Esci</button>');
+      b.querySelector('#fbX').onclick = () => auth.signOut();
+      return;
+    }
     if (ok) return enter(u);
     try { const s = await fs.doc('utenti/' + u.uid).get(); if (!s.exists) await fs.doc('utenti/' + u.uid).set({ nome: u.displayName || '', email: (u.email || '').toLowerCase(), creato: Date.now() }); } catch (e) { }
     const b = screen('<p>Ciao ' + esc(u.displayName || u.email) + ', il tuo account è registrato.</p><p>Ora l\'amministratore deve abilitarti. Quando ti avvisa, premi "Controlla di nuovo".</p><button id="fbC">Controlla di nuovo</button><button class="g" id="fbX">Esci</button>');
@@ -141,10 +146,27 @@ try{if(window.top!==window.self){document.documentElement.style.display="none";w
     let t0 = 0; try { t0 = new Date((await u.getIdTokenResult()).authTime).getTime(); } catch (e) { }
     revU = fs.doc('config/sicurezza').onSnapshot(s => { const r = s.exists ? +s.data().revoca || 0 : 0; if (r && t0 && r > t0) { auth.signOut().then(() => location.reload()); } }, () => { });
   }
+  // Se l'amministratore toglie l'accesso (o rende la persona non attiva) la sessione si chiude subito
+  let accU = null;
+  function watchAccess(u) {
+    if (accU) accU(); if (isAdmin(u)) return;
+    accU = fs.doc('abilitati/' + u.uid).onSnapshot(d => { if (!d.exists || d.data().stop === true) { auth.signOut().then(() => location.reload()); } }, () => { });
+  }
+  // Chiamata dall'app quando l'amministratore rende un istruttore attivo / non attivo
+  window.IRC_ACCESS = async (istrId, on) => {
+    if (!current || !isAdmin(current)) return 0;
+    const L = (await fs.doc('config/link').get()).data() || {};
+    const uids = Object.keys(L).filter(k => L[k] === istrId);
+    for (const uid of uids) {
+      if (on) await fs.doc('abilitati/' + uid).set({ stop: false, da: Date.now() }, { merge: true });
+      else await fs.doc('abilitati/' + uid).set({ stop: true, bloccato: Date.now() }, { merge: true });
+    }
+    return uids.length;
+  };
   function enter(u) {
     hideScreen();
     addTopButtons(u);
-    watchIdle(); watchRevoke(u);
+    watchIdle(); watchRevoke(u); watchAccess(u);
     if (!started) { started = true; resolveReady(u); }
   }
 
@@ -167,10 +189,10 @@ try{if(window.top!==window.self){document.documentElement.style.display="none";w
       const l = ov.querySelector('#fbAccL');
       if (!users.length) { l.textContent = 'Nessuno si è ancora registrato.'; return; }
       l.innerHTML = '<table><thead><tr><th>Nome</th><th>Email</th><th></th></tr></thead><tbody>' + users.sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).map(x =>
-        '<tr><td>' + esc(x.nome) + '</td><td>' + esc(x.email) + '</td><td><button data-ab="' + esc(x.id) + '" class="' + (ab[x.id] ? 'on' : '') + '">' + (ab[x.id] ? 'Abilitato ✓' : 'Abilita') + '</button></td></tr>').join('') + '</tbody></table>';
+        '<tr><td>' + esc(x.nome) + '</td><td>' + esc(x.email) + '</td><td><button data-ab="' + esc(x.id) + '" class="' + (ab[x.id] ? 'on' : '') + '">' + (ab[x.id] === 2 ? '🔒 Bloccato (non attivo)' : ab[x.id] ? 'Abilitato ✓' : 'Abilita') + '</button></td></tr>').join('') + '</tbody></table>';
     };
     const u1 = fs.collection('utenti').onSnapshot(s => { users = s.docs.map(d => ({ id: d.id, ...d.data() })); draw(); }, e => ov.querySelector('#fbAccL').textContent = msg(e));
-    const u2 = fs.collection('abilitati').onSnapshot(s => { ab = {}; s.docs.forEach(d => ab[d.id] = 1); draw(); }, () => { });
+    const u2 = fs.collection('abilitati').onSnapshot(s => { ab = {}; s.docs.forEach(d => ab[d.id] = d.data().stop === true ? 2 : 1); draw(); }, () => { });
     ov.querySelector('#fbImp').onchange = async ev => {
       const f = ev.target.files[0], o = ov.querySelector('#fbImpO'); if (!f) return;
       try {

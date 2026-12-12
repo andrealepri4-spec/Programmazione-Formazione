@@ -256,6 +256,7 @@ td.auA.ok3,td.auA.dw,td.auA.heat1{box-shadow:inset 0 0 0 3px #e00000!important}
 .mlw{overflow:auto;max-height:42vh}.mlt{width:100%;border-collapse:collapse;font-size:14px}.mlt td,.mlt th{padding:6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}.mlt tr.mln td{background:rgba(255,212,0,.08)}.mlt input{width:22px;height:22px}.mlb{display:inline-block;border-radius:10px;padding:1px 7px;margin:1px 3px 1px 0;font-weight:800;font-size:12px}.mlb.g{background:#1f9d4c;color:#fff}.mlb.y{background:#f4c20d;color:#000}.mlb.r{background:#c62828;color:#fff}.mlpv{margin-top:10px}.mlpb td{white-space:normal!important}.mlpb{overflow-x:hidden!important}.mlpb{background:#fff;color:#111;border-radius:8px;padding:12px;max-height:45vh;overflow:auto}
 @media(max-width:700px){.mlt th:nth-child(5),.mlt td:nth-child(5){display:none}.mlt td,.mlt th{padding:5px 3px;font-size:13px}}
 .gst{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--panel)}.gst summary{cursor:pointer;padding:10px 12px;font-weight:700;display:flex;gap:8px;align-items:center;list-style:none}.gst summary::-webkit-details-marker{display:none}.gst summary span{background:var(--acc);color:#fff;border-radius:50%;min-width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:13px}.gst[open] summary{border-bottom:1px solid var(--line)}.gtx{padding:8px 14px 10px;line-height:1.45}.gtx p{margin:0 0 6px}.gtx ul{margin:0 0 6px;padding-left:18px}.gtx .url{font-weight:700;word-break:break-all}.gtx .tip{background:rgba(244,194,13,.15);border-left:4px solid #f4c20d;padding:6px 10px;border-radius:4px}
+body.blk nav,body.blk #navB,body.blk .yrb{display:none!important}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -284,7 +285,7 @@ td.auA.ok3,td.auA.dw,td.auA.heat1{box-shadow:inset 0 0 0 3px #e00000!important}
     <a href="#" class="nx" data-act="guida">📖 Istruzioni e video</a>
 <a href="#" class="nx" data-act="imp">⚙️ Impostazioni</a>
     <a href="#" class="nx" data-act="esci">↪ Esci</a>
-    <span id="appVer" hidden>🛠 Ultimo aggiornamento app: 11/12/2026 17:50</span>
+    <span id="appVer" hidden>🛠 Ultimo aggiornamento app: 12/12/2026 09:20</span>
   </nav>
 </header>
 <main id="main"><div id="load">Caricamento dati…</div></main><div id="toasts" aria-live="polite"></div>
@@ -397,6 +398,9 @@ const main=document.getElementById('main');
 function view(){let h=(location.hash||'#'+(LS.get('irc-v','calendario'))).slice(1);if(h==='statistiche')h='conteggi';if(!S.isOwner&&!isCoord()&&(h==='conteggi'||h==='istruttori'||h==='statistiche'))return'calendario';return['disponibilita','calendario','mese','elenco','conteggi','istruttori','statistiche'].includes(h)?h:'calendario'}
 function render(){
   document.getElementById('yL').textContent=S.y;
+  {const mi=!S.isOwner&&myIstr();const it=mi&&S.istr?.find(x=>x.id===mi);const nav=document.querySelector('nav');
+   if(it&&it.attivo===false){document.body.classList.add('blk');{const w=document.getElementById('whoN');if(w){w.dataset.k='';w.innerHTML='<span class="wn"></span><span class="wr">Non attivo</span>';w.querySelector('.wn').textContent=it.nome}}main.innerHTML='<div class="card" style="max-width:520px;margin:40px auto;text-align:center;padding:24px"><div style="font-size:44px">🔒</div><h2>Accesso disattivato</h2><p>Il tuo profilo istruttore non è più attivo, quindi non puoi più usare l\'app.</p><p class="note">Se pensi che sia un errore, contatta il coordinatore della formazione.</p>'+(window.IRC_CONFIG?'<button class="btn r" id="blkOut">Esci</button>':'')+'</div>';const b=document.getElementById('blkOut');if(b)b.onclick=()=>{const lo=document.getElementById('fbLogout');if(lo)lo.click()};return}
+   document.body.classList.remove('blk')}
   {const nn=S.isOwner?newsNew().length:0;const da=document.querySelector('nav a[href="#disponibilita"]');if(da){if(nn)da.dataset.n=nn;else delete da.dataset.n}document.title=(nn?'('+nn+') ':'')+'Formazione - Corsi IRC - Programmazione'}
   {const w=document.getElementById('whoN');if(w){const id=myIstr();let it=id&&S.istr?.find(x=>x.id===id);if(!it&&S.isOwner)it=S.istr?.find(x=>x.id==='iA');const rg=S.myReg||S.regs?.[S.uid];const nf=n=>{const p=String(n||'').trim().split(/\s+/);return p.length>1?p[p.length-1]+' '+p.slice(0,-1).join(' '):p[0]||''};const nm=it?nf(it.nome):(rg?.nome?nf(rg.nome):'');const ro=S.isOwner?'Amministratore':it?((S.ruoli?.coord||[]).includes(it.id)?'Coordinatore':'Istruttore'):(rg?.nome?'Registrazione in attesa':'');const key=nm+'|'+ro;if(w.dataset.k!==key){w.dataset.k=key;w.innerHTML=nm?'<span class="wn"></span><span class="wr"></span>':'';if(nm){w.querySelector('.wn').textContent=nm;w.querySelector('.wr').textContent=ro}requestAnimationFrame(fitWho)}}}
   {const adm=S.isOwner;document.body.classList.add('admm');document.getElementById('appVer').hidden=!S.isOwner;const nb=document.getElementById('navB');nb.hidden=false;const cur=document.querySelector('nav a[href="#'+view()+'"]');nb.querySelector('span').textContent=cur?cur.textContent:'Menu';const nn=S.isOwner?newsNew().length:0;if(nn)nb.dataset.n=nn;else delete nb.dataset.n;
@@ -1504,8 +1508,10 @@ main.addEventListener('change',e=>{
   if(t.id==='rgI'){document.getElementById('rgNw').style.display=t.value==='_new'?'':'none';return}
   if(t.dataset.ru){const r=S.regs[t.dataset.ru];if(!r)return;const L={...(S.link||{})};for(const u of Object.keys(L))if(u===r.id||(t.value&&L[u]===t.value))delete L[u];if(t.value)L[r.id]=t.value;S.link=L;S.db.doc('config/link').set(L).catch(er=>alertMsg('Salvataggio non riuscito: '+er.code));if(t.value){const body={...r};delete body.id;body.istr=t.value;S.db.doc('reg/'+r.id).set(body).catch(()=>{})}return render()}
   const crow=t.closest('tr[data-iid]');if(crow&&t.dataset.c){const id=crow.dataset.iid;const all={...S.contatti};all[id]={...(all[id]||{}),[t.dataset.c]:t.value.trim()};S.contatti=all;S.db.doc('privato/contatti').set(all).catch(er=>alertMsg('Salvataggio non riuscito: '+er.code));return}
-  const row=t.closest('tr[data-iid]');if(row&&t.dataset.f){const i=iById(row.dataset.iid);if(!i)return;const body={...i};delete body.id;body[t.dataset.f]=t.type==='checkbox'?t.checked:t.value.trim();S.db.doc('istruttori/'+i.id).set(body).catch(er=>alertMsg('Salvataggio non riuscito: '+er.code))}
+  const row=t.closest('tr[data-iid]');if(row&&t.dataset.f){const i=iById(row.dataset.iid);if(!i)return;const body={...i};delete body.id;body[t.dataset.f]=t.type==='checkbox'?t.checked:t.value.trim();S.db.doc('istruttori/'+i.id).set(body).then(()=>{if(t.dataset.f==='attivo')accessSync(i,t.checked)}).catch(er=>alertMsg('Salvataggio non riuscito: '+er.code))}
 });
+async function accessSync(i,on){let n=0;try{if(window.IRC_ACCESS)n=await window.IRC_ACCESS(i.id,on)}catch(e){alertMsg('Accesso non aggiornato: '+(e.code||e.message||e));return}
+  svToast(on?'✅ '+i.nome+' riattivato: può di nuovo entrare':'🔒 '+i.nome+' non attivo: accesso all\'app bloccato'+(n?' ('+n+' account)':''));clearTimeout(accessSync.t);accessSync.t=setTimeout(()=>svToast(''),4500)}
 async function saveReg(){
   const sel=document.getElementById('rgI').value,nm=(document.getElementById('rgN')?.value||'').trim(),er=document.getElementById('rgErr');
   if(!sel){er.textContent='Scegli il tuo nominativo.';return}if(sel==='_new'&&!nm){er.textContent='Scrivi nome e cognome.';return}

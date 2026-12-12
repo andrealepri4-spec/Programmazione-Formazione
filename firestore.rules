@@ -19,8 +19,16 @@ service cloud.firestore {
         && request.auth.token.email.lower() in ['andrea.lepri4@gmail.com'];
     }
     function me(id) { return signed() && request.auth.uid == id; }
+    // Istruttore reso "non attivo" dall'amministratore: perde l'accesso a tutto
+    function attivo() {
+      let L = /databases/$(database)/documents/config/link;
+      let i = exists(L) ? get(L).data.get(request.auth.uid, '') : '';
+      return i == '' || !exists(/databases/$(database)/documents/istruttori/$(i))
+        || get(/databases/$(database)/documents/istruttori/$(i)).data.get('attivo', true) != false;
+    }
     function abilitato() {
-      return admin() || (signed() && fresh() && exists(/databases/$(database)/documents/abilitati/$(request.auth.uid)));
+      let A = /databases/$(database)/documents/abilitati/$(request.auth.uid);
+      return admin() || (signed() && fresh() && exists(A) && get(A).data.get('stop', false) != true && attivo());
     }
     function anni() { return ['y2024','y2025','y2026','y2027','y2028','y2029','y2030','y2031','y2032','y2033','y2034','y2035','y2036','y2037','y2038','y2039','y2040']; }
     // Coordinatore: il suo account è collegato (config/link) a un istruttore elencato in config/ruoli.coord
