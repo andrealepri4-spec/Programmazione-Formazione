@@ -95,9 +95,10 @@ try{if(window.top!==window.self){document.documentElement.style.display="none";w
           const nome = b.querySelector('#fbN').value.trim();
           const cr = await auth.createUserWithEmailAndPassword(email, pw);
           await cr.user.updateProfile({ displayName: nome });
-          await fs.doc('utenti/' + cr.user.uid).set({ nome, email: email.toLowerCase(), creato: Date.now() });
-          try { await cr.user.sendEmailVerification(); } catch (e) { }
-          gate(cr.user);
+          // prima la mail di verifica: le regole accettano scritture solo da email verificate
+          let se = null; try { await cr.user.sendEmailVerification(); } catch (e) { se = e; }
+          try { localStorage.setItem('irc-nome-reg', nome); } catch (e) { }
+          gate(cr.user, se);
         } else {
           await auth.signInWithEmailAndPassword(email, pw);
         }
@@ -108,17 +109,21 @@ try{if(window.top!==window.self){document.documentElement.style.display="none";w
   let resolveReady, current = null, started = false;
   const ready = new Promise(r => resolveReady = r);
 
-  async function gate(u) {
+  async function gate(u, sendErr) {
     current = u;
     {
       if (!u.emailVerified) {
-        const b = screen('<p>Prima di entrare conferma la tua email con il link che ti abbiamo mandato, poi premi "Ho confermato".</p><button id="fbV">Ho confermato</button><button class="g" id="fbR">Rimanda il link</button><button class="g" id="fbX">Esci</button><div class="err" id="fbErr"></div>');
-        b.querySelector('#fbV').onclick = async () => { await u.reload(); await u.getIdToken(true); gate(auth.currentUser); };
-        b.querySelector('#fbR').onclick = async () => { try { await u.sendEmailVerification(); b.querySelector('#fbErr').textContent = 'Link inviato.'; } catch (e) { b.querySelector('#fbErr').textContent = msg(e); } };
+        const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const b = screen('<p>Prima di entrare conferma la tua email con il link che ti abbiamo mandato a <b>' + esc(u.email) + '</b>, poi premi "Ho confermato".</p><p style="font-size:13px;line-height:1.4">Non la trovi? Può volerci qualche minuto. Guarda anche in <b>Posta indesiderata / Spam</b> (su iPhone: app Mail → Caselle → Indesiderata) e cerca <b>firebaseapp</b>. Se l\'indirizzo è sbagliato premi Esci e registrati di nuovo.</p><button id="fbV">Ho confermato</button><button class="g" id="fbR">Rimanda il link</button><button class="g" id="fbX">Esci</button><div class="err" id="fbErr"></div>');
+        if (sendErr) b.querySelector('#fbErr').textContent = 'Invio non riuscito: ' + msg(sendErr) + ' Premi "Rimanda il link".';
+        b.querySelector('#fbV').onclick = async () => { try { await u.reload(); await u.getIdToken(true); } catch (e) { } if (!auth.currentUser || !auth.currentUser.emailVerified) { b.querySelector('#fbErr').textContent = 'La conferma non risulta ancora: apri il link nella mail, poi torna qui e premi di nuovo.'; return; } gate(auth.currentUser); };
+        b.querySelector('#fbR').onclick = async () => { const r = b.querySelector('#fbR'); r.disabled = true; setTimeout(() => r.disabled = false, 60000); try { await u.sendEmailVerification(); b.querySelector('#fbErr').textContent = 'Link inviato di nuovo a ' + u.email + '. Controlla anche lo spam. Potrai rimandarlo tra un minuto.'; } catch (e) { b.querySelector('#fbErr').textContent = msg(e); } };
         b.querySelector('#fbX').onclick = () => auth.signOut();
         return;
       }
       if (isAdmin(u)) return enter(u);
+      // profilo in utenti/ (per il pannello Accessi): si scrive solo dopo la verifica email
+      try { const ud = fs.doc('utenti/' + u.uid); const x = await ud.get(); if (!x.exists) { let nome = u.displayName || ''; try { nome = nome || localStorage.getItem('irc-nome-reg') || ''; } catch (e) { } await ud.set({ nome, email: String(u.email || '').toLowerCase(), creato: Date.now() }); } } catch (e) { console.warn('utenti', e); }
     }
     let ok = false, stop = false;
     try { const d = await fs.doc('abilitati/' + u.uid).get(); ok = d.exists; stop = d.exists && d.data().stop === true; } catch (e) { ok = false; }
