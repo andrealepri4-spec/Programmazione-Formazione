@@ -1,7 +1,7 @@
 // Service worker: permette di installare l'app e di aprirla anche con rete debole.
 // Prima prova la rete (dati sempre aggiornati), se non c'è usa l'ultima copia salvata.
 // I dati (Firebase) non passano da qui.
-const CACHE = 'formazione-v17';
+const CACHE = 'formazione-v18';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {

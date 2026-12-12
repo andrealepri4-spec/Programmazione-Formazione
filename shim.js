@@ -25,7 +25,8 @@ try{if(window.top!==window.self){document.documentElement.style.display="none";w
   #fbOut button{border:1px solid #1a1a1a;background:#1a1a1a;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);border-radius:7px;padding:6px 10px;font:13px system-ui,sans-serif;cursor:pointer}
   #fbAcc{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto;font:15px/1.45 system-ui,sans-serif}
   #fbAcc .card{background:#fff;color:#1a1a1a;border-radius:12px;padding:20px;width:100%;max-width:720px}
-  #fbAcc table{width:100%;border-collapse:collapse;margin-top:10px}#fbAcc td,#fbAcc th{border-bottom:1px solid #ddd;padding:8px 6px;text-align:left;font-size:14px}
+  #fbAcc table{width:100%;border-collapse:collapse;margin-top:10px}
+#fbAccL{overflow-x:auto}#fbAcc td select{font-size:14px;padding:4px;border:1px solid #bbb;border-radius:6px;width:100%;min-width:120px}@media(max-width:600px){#fbAcc td,#fbAcc th{font-size:12px;padding:6px 4px}#fbAcc .card{padding:14px}}#fbAcc td,#fbAcc th{border-bottom:1px solid #ddd;padding:8px 6px;text-align:left;font-size:14px}
   #fbAcc button{border:1px solid #bbb;background:#fff;border-radius:7px;padding:6px 12px;cursor:pointer;font:inherit}
   #fbAcc button.on{background:#1e7d32;color:#fff;border-color:#1e7d32}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -187,17 +188,34 @@ try{if(window.top!==window.self){document.documentElement.style.display="none";w
   // Pannello amministratore: chi si è registrato e chi è abilitato
   function accessPanel() {
     const ov = document.createElement('div'); ov.id = 'fbAcc';
-    ov.innerHTML = '<div class="card"><h2 style="margin:0">Accessi</h2><p style="color:#555;margin:6px 0">Chi si registra compare qui. Abilitalo per fargli vedere il calendario e inserire le disponibilità. Poi, nella scheda Istruttori → Registrazioni, collega l\'account al nominativo giusto.</p><div id="fbAccL">Caricamento…</div><h3 style="margin:18px 0 4px">Importa una copia di sicurezza</h3><p style="color:#555;margin:0 0 6px;font-size:14px">Scegli il file JSON scaricato dall\'app (Istruttori → Copia di sicurezza). I documenti con lo stesso nome vengono sovrascritti.</p><input type="file" id="fbImp" accept=".json,application/json"><div id="fbImpO" style="margin-top:6px;font-size:14px"></div><button id="fbAccC" style="margin-top:14px">Chiudi</button></div>';
+    ov.innerHTML = '<div class="card"><h2 style="margin:0">Accessi</h2><p style="color:#555;margin:6px 0">Chi si registra compare qui. Abilitalo per fargli vedere il calendario e inserire le disponibilità. In <b>Chi è</b> puoi collegare tu l\'account al nominativo giusto (lo abilita anche).</p><div id="fbAccL">Caricamento…</div><h3 style="margin:18px 0 4px">Importa una copia di sicurezza</h3><p style="color:#555;margin:0 0 6px;font-size:14px">Scegli il file JSON scaricato dall\'app (Istruttori → Copia di sicurezza). I documenti con lo stesso nome vengono sovrascritti.</p><input type="file" id="fbImp" accept=".json,application/json"><div id="fbImpO" style="margin-top:6px;font-size:14px"></div><button id="fbAccC" style="margin-top:14px">Chiudi</button></div>';
     document.body.appendChild(ov);
-    let users = [], ab = {};
+    let users = [], ab = {}, ist = [], link = {};
     const draw = () => {
       const l = ov.querySelector('#fbAccL');
       if (!users.length) { l.textContent = 'Nessuno si è ancora registrato.'; return; }
-      l.innerHTML = '<table><thead><tr><th>Nome</th><th>Email</th><th></th></tr></thead><tbody>' + users.sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).map(x =>
-        '<tr><td>' + esc(x.nome) + '</td><td>' + esc(x.email) + '</td><td><button data-ab="' + esc(x.id) + '" class="' + (ab[x.id] ? 'on' : '') + '">' + (ab[x.id] === 2 ? '🔒 Bloccato (non attivo)' : ab[x.id] ? 'Abilitato ✓' : 'Abilita') + '</button></td></tr>').join('') + '</tbody></table>';
+      l.innerHTML = '<table><thead><tr><th>Account</th><th>Chi è</th><th></th></tr></thead><tbody>' + users.sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).map(x =>
+        '<tr><td>' + esc(x.nome) + '<br><small style="color:#666;word-break:break-all">' + esc(x.email) + '</small></td><td><select data-lk="' + esc(x.id) + '" style="max-width:100%"><option value="">— non collegato —</option>' + ist.map(i => { const other = Object.keys(link).find(u => link[u] === i.id && u !== x.id); return '<option value="' + esc(i.id) + '"' + (link[x.id] === i.id ? ' selected' : '') + '>' + esc(i.nome) + ' (' + esc(i.sigla || '') + ')' + (other ? ' · già collegato' : '') + '</option>'; }).join('') + '</select></td><td><button data-ab="' + esc(x.id) + '" class="' + (ab[x.id] ? 'on' : '') + '">' + (ab[x.id] === 2 ? '🔒 Bloccato (non attivo)' : ab[x.id] ? 'Abilitato ✓' : 'Abilita') + '</button></td></tr>').join('') + '</tbody></table>';
     };
     const u1 = fs.collection('utenti').onSnapshot(s => { users = s.docs.map(d => ({ id: d.id, ...d.data() })); draw(); }, e => ov.querySelector('#fbAccL').textContent = msg(e));
     const u2 = fs.collection('abilitati').onSnapshot(s => { ab = {}; s.docs.forEach(d => ab[d.id] = d.data().stop === true ? 2 : 1); draw(); }, () => { });
+    const u3 = fs.collection('istruttori').onSnapshot(s => { ist = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(i => i.attivo !== false).sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || ''))); draw(); }, () => { });
+    const u4 = fs.doc('config/link').onSnapshot(s => { link = s.exists ? { ...s.data() } : {}; draw(); }, () => { });
+    ov.onchange = async e => {
+      const sl = e.target.closest('[data-lk]'); if (!sl) return;
+      const uid = sl.dataset.lk, iid = sl.value, i = ist.find(x => x.id === iid);
+      const other = iid && Object.keys(link).find(u => link[u] === iid && u !== uid);
+      if (other && !confirm('Questo nominativo è già collegato a un altro account. Spostarlo su questo?')) { draw(); return; }
+      const L = { ...link }; for (const u of Object.keys(L)) if (u === uid || (iid && L[u] === iid)) delete L[u]; if (iid) L[uid] = iid;
+      try {
+        await fs.doc('config/link').set(L);
+        if (iid) {
+          const r = fs.doc('reg/' + uid); const x = await r.get(); const cur = x.exists ? x.data() : {};
+          await r.set({ ...cur, istr: iid, nome: (i && i.nome) || cur.nome || '', agg: Date.now() });
+          if (!ab[uid]) await fs.doc('abilitati/' + uid).set({ da: Date.now() });
+        }
+      } catch (er) { alert(msg(er)); draw(); }
+    };
     ov.querySelector('#fbImp').onchange = async ev => {
       const f = ev.target.files[0], o = ov.querySelector('#fbImpO'); if (!f) return;
       try {
@@ -224,7 +242,7 @@ try{if(window.top!==window.self){document.documentElement.style.display="none";w
       } catch (er) { o.textContent = 'Importazione non riuscita: ' + msg(er); }
     };
     ov.onclick = async e => {
-      if (e.target === ov || e.target.id === 'fbAccC') { u1(); u2(); ov.remove(); return; }
+      if (e.target === ov || e.target.id === 'fbAccC') { u1(); u2(); u3(); u4(); ov.remove(); return; }
       const b = e.target.closest('[data-ab]'); if (!b) return;
       const id = b.dataset.ab;
       try { if (ab[id]) { if (confirm('Togliere l\'accesso a questa persona?')) await fs.doc('abilitati/' + id).delete(); } else await fs.doc('abilitati/' + id).set({ da: Date.now() }); } catch (er) { alert(msg(er)); }

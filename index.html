@@ -287,7 +287,7 @@ body.blk nav,body.blk #navB,body.blk .yrb{display:none!important}
     <a href="#" class="nx" data-act="guida">📖 Istruzioni e video</a>
 <a href="#" class="nx" data-act="imp">⚙️ Impostazioni</a>
     <a href="#" class="nx" data-act="esci">↪ Esci</a>
-    <span id="appVer" hidden>🛠 Ultimo aggiornamento app: 12/12/2026 14:25</span>
+    <span id="appVer" hidden>🛠 Ultimo aggiornamento app: 12/12/2026 15:10</span>
   </nav>
 </header>
 <main id="main"><div id="load">Caricamento dati…</div></main><div id="toasts" aria-live="polite"></div>
@@ -398,9 +398,17 @@ function isAvail(id,date,t){const[y,mm,dd]=date.split('-');const s=dispOf(id,+y)
 // ---------- viste ----------
 const main=document.getElementById('main');
 function view(){let h=(location.hash||'#'+(LS.get('irc-v','calendario'))).slice(1);if(h==='statistiche')h='conteggi';if(!S.isOwner&&!isCoord()&&(h==='conteggi'||h==='istruttori'||h==='statistiche'))return'calendario';return['disponibilita','calendario','mese','elenco','conteggi','istruttori','statistiche'].includes(h)?h:'calendario'}
+// Primo accesso: finestra "Chi sei?" (una volta per apertura finché non sceglie)
+function chiSeiCheck(){if(S.isOwner||!S.uid||S.prova||!S.ready?.reg||!S.ready?.link||S.myReg||myIstr()||S._chiSei||!S.istr?.length)return;if(document.body.classList.contains('blk')||ov.classList.contains('on')){setTimeout(chiSeiCheck,1500);return}S._chiSei=1;chiSei()}
+function chiSei(){
+  md.innerHTML='<h3>👋 Benvenuto! Chi sei?</h3><p>Scegli il tuo nome dall\'elenco. Lo fai una volta sola: poi trovi i tuoi corsi e puoi segnare le tue disponibilità.</p><div class="f"><label class="w">Il tuo nome<select id="rgI"><option value="">— scegli —</option>'+IS().map(i=>{const tk=claimedBy(i.id);return'<option value="'+esc(i.id)+'"'+(tk?' disabled':'')+'>'+esc(i.nome)+' ('+esc(i.sigla)+')'+(tk?' · già registrato':'')+'</option>'}).join('')+'<option value="_new">Non sono in elenco</option></select></label><label class="w" id="rgNw" style="display:none">Nome e cognome<input id="rgN" autocomplete="name"></label></div><div class="note" id="rgErr" style="min-height:1.2em"></div><div class="acts" style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn g" data-later="1">Più tardi</button><button class="btn r" id="csOk">Conferma</button></div>';
+  ov.classList.add('on');
+  md.onchange=e=>{if(e.target.id==='rgI')document.getElementById('rgNw').style.display=e.target.value==='_new'?'':'none'};
+  md.onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.later){closeM();return}if(b.id==='csOk'){b.disabled=true;await saveReg();b.disabled=false;if(S.myReg){closeM();svToast('Salvato ✓');render()}}};
+}
 let _rsT=0;function renderSoon(){if(_rsT)return;_rsT=setTimeout(()=>{_rsT=0;render()},30)}
 function render(){
-  document.getElementById('yL').textContent=S.y;
+  document.getElementById('yL').textContent=S.y;setTimeout(chiSeiCheck,0);
   {const mi=!S.isOwner&&myIstr();const it=mi&&S.istr?.find(x=>x.id===mi);const nav=document.querySelector('nav');
    if(it&&it.attivo===false){document.body.classList.add('blk');{const w=document.getElementById('whoN');if(w){w.dataset.k='';w.innerHTML='<span class="wn"></span><span class="wr">Non attivo</span>';w.querySelector('.wn').textContent=it.nome}}main.innerHTML='<div class="card" style="max-width:520px;margin:40px auto;text-align:center;padding:24px"><div style="font-size:44px">🔒</div><h2>Accesso disattivato</h2><p>Il tuo profilo istruttore non è più attivo, quindi non puoi più usare l\'app.</p><p class="note">Se pensi che sia un errore, contatta il coordinatore della formazione.</p>'+(window.IRC_CONFIG?'<button class="btn r" id="blkOut">Esci</button>':'')+'</div>';const b=document.getElementById('blkOut');if(b)b.onclick=()=>{const lo=document.getElementById('fbLogout');if(lo)lo.click()};return}
    document.body.classList.remove('blk')}
@@ -618,10 +626,10 @@ function vDisp(){
   if(!S.isOwner){
     if(!S.uid)return h+'<p>Per inserire le tue disponibilità apri questa pagina da claude.ai con il tuo account.</p>';
     if(!S.ready.reg)return h+'<div id="load">Caricamento…</div>';
-    if(!S.myReg||S.regEdit)return h+regForm();
+    if((!S.myReg&&!myIstr())||S.regEdit)return h+regForm();
     const me=iById(myIstr());
-    h+='<div class="bar"><span>Sei registrato come <strong>'+esc(me?me.nome+' ('+me.sigla+')':S.myReg.nome)+'</strong>'+(me?'':' · <b style="color:var(--acc)">in attesa di conferma da parte di Andrea</b>: finché non ti conferma non puoi segnare le disponibilità')+'</span>'+(me?'':'<button class="btn g" id="regEd">Cambia nominativo</button>')+'</div>';
-    const off=qOf(me),mine=S.myReg.qualAgg||[];
+    h+='<div class="bar"><span>Sei registrato come <strong>'+esc(me?me.nome+' ('+me.sigla+')':(S.myReg?.nome||''))+'</strong>'+(me?'':' · <b style="color:var(--acc)">in attesa di conferma da parte di Andrea</b>: finché non ti conferma non puoi segnare le disponibilità')+'</span>'+(me?'':'<button class="btn g" id="regEd">Cambia nominativo</button>')+'</div>';
+    const off=qOf(me),mine=S.myReg?.qualAgg||[];
     h+='<details class="dleg dq"><summary>Le mie qualifiche</summary><div class="chips" style="margin:8px 0">'+off.map(q=>qChip(q)).join('')+mine.map((q,k)=>qChip(q,{cls:' ag',title:'Aggiunta da te',btn:'<button class="qx" data-myqdel="'+k+'" aria-label="Togli">×</button>'})).join('')+(off.length+mine.length?'':'<span class="note">Nessuna qualifica registrata.</span>')+'</div><div class="bar" style="margin:0"><input id="myQ" list="qList" placeholder="Aggiungi una qualifica" style="flex:1;min-width:200px"><button class="btn g" id="myQadd">Aggiungi</button></div><datalist id="qList">'+allQ().map(q=>'<option value="'+esc(q)+'">').join('')+'</datalist></details>';
     return h+dispTable();
   }
