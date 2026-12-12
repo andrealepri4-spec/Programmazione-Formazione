@@ -61,6 +61,7 @@ try{if(window.top!==window.self){document.documentElement.style.display="none";w
 
   let box = null;
   function screen(html) {
+    { const c = document.getElementById('splc'); if (c) c.remove(); }
     if (!box) { box = document.createElement('div'); box.id = 'fbx'; document.body.appendChild(box); }
     box.innerHTML = '<div class="card"><h1>Formazione<br><b>Programmazione</b></h1>' + html + '</div>';
     box.style.display = 'flex';
