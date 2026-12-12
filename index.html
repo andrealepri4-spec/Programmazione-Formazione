@@ -288,7 +288,7 @@ body.blk nav,body.blk #navB,body.blk .yrb{display:none!important}
     <a href="#" class="nx" data-act="guida">📖 Istruzioni e video</a>
 <a href="#" class="nx" data-act="imp">⚙️ Impostazioni</a>
     <a href="#" class="nx" data-act="esci">↪ Esci</a>
-    <span id="appVer" hidden>🛠 Ultimo aggiornamento app: 12/12/2026 15:15</span>
+    <span id="appVer" hidden>🛠 Ultimo aggiornamento app: 12/12/2026 16:05</span>
   </nav>
 </header>
 <main id="main"><div id="load">Caricamento dati…</div></main><div id="toasts" aria-live="polite"></div>
@@ -1075,11 +1075,9 @@ function corsoCard(list,ix){
     row('Ente',c.ente?esc(c.ente):'')+row('Aula / luogo',c.aula?esc(c.aula):'')+row('Note',c.note?esc(c.note).replace(/\n/g,'<br>'):'')+
     '<div class="ccact"><a class="btn g" href="'+esc(gLink(c))+'" target="_blank" rel="noopener">📅 Google Calendar</a><button class="btn g" data-cics="1">📲 Calendario del telefono</button>'+(S.canEdit&&!PROVA?'<button class="btn r" data-cced="1">Modifica corso</button>':'')+'</div></div>';
   md.onclick=null;md.classList.add('mdc');ov.classList.add('on');S.card={list,ix};
-  if(!cardPushed){try{history.pushState({card:1},'');cardPushed=true}catch(e){}}
   md.querySelector('[data-ccx]').focus();
 }
-function cardClose(fromPop){if(!S.card)return;S.card=null;md.classList.remove('mdc');closeM();if(cardPushed&&!fromPop){cardPushed=false;try{history.back()}catch(e){}}else cardPushed=false}
-addEventListener('popstate',()=>{if(S.card)cardClose(true)});
+function cardClose(){if(!S.card)return;S.card=null;md.classList.remove('mdc');closeM()}
 md.addEventListener('change',e=>{if(e.target.id==='cAs'){const w=md.querySelector('#cAw');if(w){w.style.display=e.target.value==='_alt'?'':'none';if(e.target.value==='_alt')md.querySelector('#cA').focus()}}});
 md.addEventListener('click',e=>{if(!S.card)return;const t=e.target;
   if(t.closest('[data-ccx]'))return cardClose();
@@ -1671,7 +1669,26 @@ async function togliTurni(target){try{if(S.isOwner){const all={...(S.turniAdm||{
 function alertMsg(s){main.insertAdjacentHTML('afterbegin','<div class="msg">'+esc(s)+'</div>')}
 document.getElementById('yP').onclick=()=>{S.y--;LS.set('irc-y',S.y);render()};
 document.getElementById('yN').onclick=()=>{S.y++;LS.set('irc-y',S.y);render()};
-addEventListener('hashchange',()=>{closeM();LS.set('irc-v',location.hash.slice(1));render();scrollTo(0,0)});
+// ---------- tasto Indietro del telefono: chiude finestre e schede, poi torna alla sezione precedente; non esce subito dall'app ----------
+{let mPushed=false,ignorePop=0,exitT=0;
+ try{if(!history.state||!history.state.irc){history.replaceState({irc:'root'},'');history.pushState({irc:'base'},'')}}catch(e){}
+ new MutationObserver(()=>{const on=ov.classList.contains('on');
+   if(on&&!mPushed){try{history.pushState({irc:'m'},'');mPushed=true}catch(e){}}
+   else if(!on&&mPushed){setTimeout(()=>{if(!ov.classList.contains('on')&&mPushed){mPushed=false;ignorePop++;try{history.back()}catch(e){ignorePop--}}},60)}
+ }).observe(ov,{attributes:true,attributeFilter:['class']});
+ addEventListener('popstate',e=>{
+   if(ignorePop>0){ignorePop--;return}
+   const nv=document.querySelector('nav.open,#nav.open');if(nv)nv.classList.remove('open');
+   if(ov.classList.contains('on')){mPushed=false;if(S.card)cardClose();else closeM();return}
+   const sp=document.getElementById('sgPop');if(sp&&sp.className)sp.className='';
+   if(e.state&&e.state.irc==='root'){
+     if(exitT&&Date.now()-exitT<2500){exitT=0;try{history.back()}catch(er){}return}
+     exitT=Date.now();try{history.pushState({irc:'base'},'')}catch(er){}
+     try{toast('Premi ancora Indietro per uscire dall\'app')}catch(er){svToast('Premi ancora Indietro per uscire');setTimeout(()=>svToast(''),2500)}
+   }
+ });
+}
+addEventListener('hashchange',()=>{if(ov.classList.contains('on')){if(S.card)S.card=null,md.classList.remove('mdc');closeM()}LS.set('irc-v',location.hash.slice(1));render();scrollTo(0,0)});
 document.getElementById('toasts').addEventListener('click',e=>{const el=e.target.closest('.toast');if(!el)return;if(!e.target.closest('.tx')){S.dview='mese';S.y=+el.dataset.ty||S.y;S.dM=+el.dataset.tm||0;location.hash='#disponibilita';render()}el.remove()});
 
 // ---------- modalità prova (solo amministratore): vede l'app come un istruttore o un coordinatore, nulla viene salvato ----------
