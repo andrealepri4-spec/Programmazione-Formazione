@@ -170,10 +170,20 @@ try{if(window.top!==window.self){document.documentElement.style.display="none";w
     }
     return uids.length;
   };
+  // Solo amministratore: email di registrazione per istruttore + configurazione invio automatico
+  let admU = [];
+  function watchAdmin(u) {
+    admU.forEach(f => f()); admU = []; if (!isAdmin(u)) return;
+    let users = {}, link = {};
+    const calc = () => { const m = {}; for (const [uid, iid] of Object.entries(link)) if (users[uid]) m[iid] = users[uid]; window.IRC_ACCEM = m; };
+    admU.push(fs.collection('utenti').onSnapshot(s => { users = {}; s.docs.forEach(d => { const e = String(d.data().email || '').trim(); if (e) users[d.id] = e; }); calc(); }, () => { }));
+    admU.push(fs.doc('config/link').onSnapshot(s => { link = s.exists ? { ...s.data() } : {}; calc(); }, () => { }));
+    admU.push(fs.doc('privato/mailer').onSnapshot(s => { const d = s.exists ? s.data() : {}; window.IRC_MAILER = { on: !!(d.url && d.key), url: d.url || '', key: d.key || '', url2: d.url2 || '', key2: d.key2 || '' }; }, () => { }));
+  }
   function enter(u) {
     hideScreen();
     addTopButtons(u);
-    watchIdle(); watchRevoke(u); watchAccess(u);
+    watchIdle(); watchRevoke(u); watchAccess(u); watchAdmin(u);
     if (!started) { started = true; resolveReady(u); }
   }
 
@@ -189,7 +199,8 @@ try{if(window.top!==window.self){document.documentElement.style.display="none";w
   // Pannello amministratore: chi si è registrato e chi è abilitato
   function accessPanel() {
     const ov = document.createElement('div'); ov.id = 'fbAcc';
-    ov.innerHTML = '<div class="card"><h2 style="margin:0">Accessi</h2><p style="color:#555;margin:6px 0">Chi si registra compare qui. Abilitalo per fargli vedere il calendario e inserire le disponibilità. In <b>Chi è</b> puoi collegare tu l\'account al nominativo giusto (lo abilita anche).</p><div id="fbAccL">Caricamento…</div><h3 style="margin:18px 0 4px">Importa una copia di sicurezza</h3><p style="color:#555;margin:0 0 6px;font-size:14px">Scegli il file JSON scaricato dall\'app (Istruttori → Copia di sicurezza). I documenti con lo stesso nome vengono sovrascritti.</p><input type="file" id="fbImp" accept=".json,application/json"><div id="fbImpO" style="margin-top:6px;font-size:14px"></div><button id="fbAccC" style="margin-top:14px">Chiudi</button></div>';
+    ov.innerHTML = '<div class="card"><h2 style="margin:0">Accessi</h2><p style="color:#555;margin:6px 0">Chi si registra compare qui. Abilitalo per fargli vedere il calendario e inserire le disponibilità. In <b>Chi è</b> puoi collegare tu l\'account al nominativo giusto (lo abilita anche).</p><div id="fbAccL">Caricamento…</div><h3 style="margin:18px 0 4px">Importa una copia di sicurezza</h3><p style="color:#555;margin:0 0 6px;font-size:14px">Scegli il file JSON scaricato dall\'app (Istruttori → Copia di sicurezza). I documenti con lo stesso nome vengono sovrascritti.</p><input type="file" id="fbImp" accept=".json,application/json"><div id="fbImpO" style="margin-top:6px;font-size:14px"></div><h3 style="margin:18px 0 4px">📧 Invio automatico delle email</h3><p style="color:#555;margin:0 0 6px;font-size:14px">Con questi dati gli avvisi partono da soli dal tuo Gmail, senza aprire il programma di posta. Le email indirizzate a te partono dalla tua email secondaria (secondo script). Istruzioni: file <b>EMAIL-AUTOMATICA.md</b>. Lascia vuoto per usare il programma di posta.</p><div style="display:grid;gap:6px;font-size:14px"><label>Indirizzo script (Gmail principale)<input id="fbMu" placeholder="https://script.google.com/macros/s/…/exec" style="width:100%"></label><label>Chiave segreta<input id="fbMk" type="password" autocomplete="off" style="width:100%"></label><label>Indirizzo script (email secondaria, per le email a te)<input id="fbMu2" placeholder="https://script.google.com/macros/s/…/exec" style="width:100%"></label><label>Chiave segreta (secondaria)<input id="fbMk2" type="password" autocomplete="off" style="width:100%"></label></div><div style="margin-top:6px"><button id="fbMs">Salva</button> <button id="fbMt" class="g">Manda una prova a me</button></div><div id="fbMo" style="margin-top:6px;font-size:14px"></div><button id="fbAccC" style="margin-top:14px">Chiudi</button></div>';
+    { const M = window.IRC_MAILER || {}; ov.querySelector('#fbMu').value = M.url || ''; ov.querySelector('#fbMk').value = M.key || ''; ov.querySelector('#fbMu2').value = M.url2 || ''; ov.querySelector('#fbMk2').value = M.key2 || ''; }
     document.body.appendChild(ov);
     let users = [], ab = {}, ist = [], link = {};
     const draw = () => {
@@ -244,6 +255,19 @@ try{if(window.top!==window.self){document.documentElement.style.display="none";w
     };
     ov.onclick = async e => {
       if (e.target === ov || e.target.id === 'fbAccC') { u1(); u2(); u3(); u4(); ov.remove(); return; }
+      if (e.target.id === 'fbMs' || e.target.id === 'fbMt') {
+        const o = ov.querySelector('#fbMo'); const v = id => ov.querySelector(id).value.trim();
+        const d = { url: v('#fbMu'), key: v('#fbMk'), url2: v('#fbMu2'), key2: v('#fbMk2') };
+        const okU = u => !u || /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u);
+        if (!okU(d.url) || !okU(d.url2)) { o.textContent = 'L\'indirizzo deve essere del tipo https://script.google.com/macros/s/…/exec'; return; }
+        try { await fs.doc('privato/mailer').set(d); window.IRC_MAILER = { on: !!(d.url && d.key), ...d }; } catch (er) { o.textContent = msg(er); return; }
+        if (e.target.id === 'fbMs') { o.textContent = d.url ? 'Salvato ✓ Da ora le email partono da sole.' : 'Salvato: le email si aprono nel programma di posta.'; return; }
+        if (!d.url) { o.textContent = 'Prima inserisci indirizzo e chiave.'; return; }
+        o.textContent = 'Invio della prova…';
+        try { await mail.callTool('Gmail', 'send_message', { to: [ADMIN[0]], subject: '[Corsi IRC] Prova invio automatico', body: 'Se leggi questa email, l\'invio automatico funziona.', htmlBody: '<p>Se leggi questa email, l\'invio automatico funziona.</p>' }); o.textContent = 'Prova inviata a ' + ADMIN[0] + ': controlla la posta.'; }
+        catch (er) { o.textContent = 'Prova non riuscita (' + (er.code || er.message) + '): controlla indirizzo e chiave.'; }
+        return;
+      }
       const b = e.target.closest('[data-ab]'); if (!b) return;
       const id = b.dataset.ab;
       try { if (ab[id]) { if (confirm('Togliere l\'accesso a questa persona?')) await fs.doc('abilitati/' + id).delete(); } else await fs.doc('abilitati/' + id).set({ da: Date.now() }); } catch (er) { alert(msg(er)); }
@@ -285,8 +309,25 @@ try{if(window.top!==window.self){document.documentElement.style.display="none";w
   }
 
   // Le email si aprono nel programma di posta, con i destinatari in copia nascosta
+  // Se l'amministratore ha collegato il proprio Gmail (Google Apps Script, vedi EMAIL-AUTOMATICA.md)
+  // le email partono da sole: quelle per l'amministratore dal secondo script (email secondaria).
+  async function relay(url, key, to, a) {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key, to, subject: a.subject || '', body: a.body || '', htmlBody: a.htmlBody || '' }) });
+    let j = null; try { j = await r.json(); } catch (e) { }
+    if (!j || !j.ok) throw Object.assign(new Error('invio'), { code: (j && j.err) ? 'mailer_' + j.err : 'upstream_error' });
+    return j;
+  }
   const mail = {
     async callTool(server, tool, args) {
+      const M = window.IRC_MAILER;
+      if (M && M.on) {
+        const me = new Set([...ADMIN, String(C.contattoRecupero || '').toLowerCase()].filter(Boolean));
+        const list = (args.to || []).map(x => String(x).trim()).filter(Boolean);
+        const mine = list.filter(x => me.has(x.toLowerCase())), others = list.filter(x => !me.has(x.toLowerCase()));
+        if (others.length) await relay(M.url, M.key, others, args);
+        if (mine.length) await relay(M.url2 || M.url, M.url2 ? M.key2 : M.key, mine, args);
+        return { ok: true };
+      }
       const to = (args.to || []).join(',');
       const url = 'mailto:?bcc=' + encodeURIComponent(to) + '&subject=' + encodeURIComponent(args.subject || '') + '&body=' + encodeURIComponent(args.body || '');
       location.href = url;
