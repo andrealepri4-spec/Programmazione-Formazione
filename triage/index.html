@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Triage GFT</title>
+<meta name="claude:search" content="Simulatore didattico di triage infermieristico intraospedaliero a 5 codici numerici e colori (rosso, arancione, azzurro, verde, bianco). Si inseriscono note di triage, sintomo principale, discriminanti e parametri vitali e l'app propone il codice con motivazioni, azioni, tempi di attesa e rivalutazione, con le fonti. Include schede per sintomo consultabili e una pagina fonti; installabile come app.">
+<meta name="theme-color" content="#0f3443">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Triage GFT">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f4,#0b1418);--card:light-dark(#fff,#142127);--ink:light-dark(#10232b,#e6eef1);--mute:light-dark(#566a72,#93a7af);--line:light-dark(#d5dee2,#26383f);
+--head:#0f3443;--head2:#0a2530;--acc:#d7263d;
+--c1:#e3242b;--c2:#f39200;--c3:#1f9ad6;--c4:#2f9e48;--c5:light-dark(#fff,#e9eef0);
+--soft1:light-dark(#fde8e8,#3a1517);--soft2:light-dark(#fff1de,#3a2810);--soft3:light-dark(#e3f3fb,#10303f);--soft4:light-dark(#e6f5e9,#12301b);--soft5:light-dark(#f4f6f7,#1b2a30)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:90px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+a{color:inherit}
+header{background:linear-gradient(180deg,var(--head),var(--head2));color:#fff;padding:calc(env(safe-area-inset-top,0px) + 14px) max(16px,4vw) 0}
+.top{display:flex;align-items:center;gap:14px;max-width:1240px;margin:auto}
+.top img{width:52px;height:52px;border-radius:13px;box-shadow:0 4px 14px #0006}
+.top h1{margin:0;font-size:clamp(24px,4vw,34px);line-height:1.05}
+.top p{margin:2px 0 0;opacity:.8;font-size:14px}
+.top .sp{flex:1}
+nav{display:flex;gap:4px;max-width:1240px;margin:14px auto 0;overflow-x:auto}
+nav a{flex:none;padding:11px 16px;border-radius:12px 12px 0 0;text-decoration:none;font-weight:700;color:#cfe0e6}
+nav a.on{background:var(--bg);color:var(--ink)}
+.warn{max-width:1240px;margin:12px auto 0;padding:10px 14px;border-radius:12px;background:light-dark(#fff6d8,#2f2810);border:1px solid light-dark(#efd77d,#5c4d1c);font-size:14px}
+main{max-width:1240px;margin:auto;padding:0 max(16px,4vw) 120px}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;margin-top:16px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:16px}
+.card h2{margin:0 0 4px;font-size:19px;display:flex;gap:10px;align-items:center}
+.card h2 b{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--head);color:#fff;font-size:15px;flex:none}
+.hint{color:var(--mute);font-size:14px;margin:0 0 10px}
+textarea,input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:10px;padding:9px 10px;width:100%}
+textarea{min-height:120px;resize:vertical}
+:focus-visible{outline:3px solid #2aa8e0;outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button{font:inherit;cursor:pointer;border-radius:999px;border:1px solid var(--line);background:var(--soft5);color:var(--ink);padding:9px 14px;min-height:44px}
+button.pri{background:var(--head);color:#fff;border-color:var(--head);font-weight:700}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.door label,.dl label,.frag label{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:10px;border:1px solid var(--line);margin-top:6px;cursor:pointer}
+.door input,.dl input,.frag input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--head)}
+.door label.on{background:var(--soft1);border-color:var(--c1)}
+.dl label.on{border-width:2px}
+.lv{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;font-weight:700;font-size:14px;color:#fff}
+.l1{background:var(--c1)}.l2{background:var(--c2)}.l3{background:var(--c3)}.l4{background:var(--c4)}.l5{background:var(--c5);color:#10232b;border:1px solid #9aa9af}
+.b1{background:var(--soft1)!important;border-color:var(--c1)!important}.b2{background:var(--soft2)!important;border-color:var(--c2)!important}.b3{background:var(--soft3)!important;border-color:var(--c3)!important}.b4{background:var(--soft4)!important;border-color:var(--c4)!important}.b5{background:var(--soft5)!important;border-color:#9aa9af!important}
+.tag{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-left:6px;white-space:nowrap}
+.auto{font-size:12px;color:#fff;background:var(--head);border-radius:6px;padding:0 6px;margin-left:6px}
+.vit{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.vit label{font-size:14px;color:var(--mute)}
+.vit input,.vit select{margin-top:3px}
+.vit small{color:var(--mute)}
+.res{position:sticky;top:12px}
+.code{border-radius:16px;padding:18px;display:flex;gap:18px;align-items:center;color:#fff}
+.code .n{font-size:84px;font-weight:700;line-height:.9}
+.code h3{margin:0;font-size:30px;line-height:1.05}
+.code p{margin:4px 0 0}
+.k1{background:var(--c1)}.k2{background:var(--c2)}.k3{background:var(--c3)}.k4{background:var(--c4)}.k5{background:#fff;color:#10232b;border:2px solid #9aa9af}
+.times{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.times div{background:var(--soft5);border-radius:12px;padding:8px 10px}
+.times b{display:block;font-size:22px}
+.times span{font-size:13px;color:var(--mute)}
+.res h4{margin:16px 0 6px;font-size:16px}
+.why{list-style:none;margin:0;padding:0}
+.why li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.why li:last-child{border:0}
+ul.act{margin:0;padding-left:20px}
+ul.act li{margin:3px 0}
+.path{background:var(--soft3);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:15px}
+.empty{border:2px dashed var(--line);border-radius:16px;padding:28px;text-align:center;color:var(--mute)}
+.bar{position:fixed;left:0;right:0;bottom:0;display:none;align-items:center;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));color:#fff;font-weight:700;box-shadow:0 -4px 18px #0004;z-index:5}
+.bar button{margin-left:auto;background:#fff3;color:inherit;border-color:#fff6}
+@media(max-width:900px){.bar.show{display:flex}.res{position:static}}
+.sheets{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-top:16px}
+.sheets .card{margin:0}
+.sheets h3{margin:0 0 2px;font-size:18px}
+.sheets .dl div{display:flex;gap:10px;align-items:flex-start;padding:5px 0;font-size:15px}
+.src{list-style:none;padding:0;margin:0}
+.src li{padding:12px 0;border-bottom:1px solid var(--line)}
+.src b{font-size:17px}
+.hide{display:none!important}
+.inst{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:16px}
+.inst .card{margin:0}
+.inst ol{padding-left:20px;margin:6px 0 0}
+.mini{display:flex;gap:4px;margin-top:6px}.mini i{width:14px;height:14px;border-radius:50%;display:block}
+@media(prefers-reduced-motion:no-preference){.code{transition:background .25s}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top">
+  <img src="icons/icon-192.png" alt="">
+  <div><h1>Triage GFT</h1><p>Simulatore didattico di triage intraospedaliero a 5 codici</p></div>
+  <div class="sp"></div>
+ </div>
+ <nav id="nav"><a href="#triage" data-v="triage">Triage</a><a href="#schede" data-v="schede">Schede per sintomo</a><a href="#fonti" data-v="fonti">Fonti</a><a href="#installa" data-v="installa">Installa l’app</a></nav>
+</header>
+<main>
+<div class="warn"><b>Strumento didattico.</b> Le regole sono una sintesi ragionata di fonti nazionali, regionali e internazionali, centrata sul metodo GFT. Non sostituisce il giudizio clinico né il protocollo di triage della tua Azienda.</div>
+
+<section id="v-triage">
+ <div class="grid">
+  <div>
+   <div class="card">
+    <h2><b>1</b>Valutazione sulla porta</h2>
+    <p class="hint">Colpo d’occhio ABCDE, di norma entro 5 minuti dall’arrivo. Un solo segno presente = codice 1.</p>
+    <div class="door" id="door"></div>
+   </div>
+   <div class="card">
+    <h2><b>2</b>Valutazione soggettiva</h2>
+    <p class="hint">Scrivi le note come in cartella: l’app riconosce il sintomo principale e spunta i discriminanti trovati (le negazioni come “nega”, “senza” sono ignorate).</p>
+    <textarea id="txt" placeholder="Es. Uomo giunge per dolore oppressivo al petto da 40 minuti, irradiato al braccio sinistro…"></textarea>
+    <div class="chips" id="ex"><span class="hint" style="margin:0;align-self:center">Casi di esempio:</span></div>
+    <div class="row" style="margin-top:14px">
+     <label style="flex:1 1 220px">Età <input id="age" type="number" inputmode="decimal" min="0" max="120" step="1" placeholder="anni"></label>
+     <label style="flex:3 1 280px">Sintomo principale <select id="cmp"></select></label>
+    </div>
+    <h4 style="margin:14px 0 0">Discriminanti della scheda</h4>
+    <p class="hint" id="dlh"></p>
+    <div class="dl" id="dl"></div>
+   </div>
+   <div class="card">
+    <h2><b>3</b>Valutazione oggettiva</h2>
+    <p class="hint">Il bordo colorato indica il codice suggerito dal singolo parametro.</p>
+    <div class="vit" id="vit"></div>
+    <p class="hint" id="calc" style="margin-top:10px"></p>
+   </div>
+   <div class="card">
+    <h2><b>4</b>Fragilità e percorsi dedicati</h2>
+    <p class="hint">Secondo le linee nazionali la fragilità non cambia il codice, ma attiva procedure dedicate ed evita attese lunghe.</p>
+    <div class="frag" id="frag"></div>
+   </div>
+   <div class="row"><button class="pri" id="new">Nuovo paziente</button><button id="copy">Copia report</button><span class="hint" id="copied" style="margin:0"></span></div>
+  </div>
+  <div class="res" id="res"></div>
+ </div>
+</section>
+
+<section id="v-schede" class="hide">
+ <div class="card" style="margin-top:16px"><label>Cerca una scheda o un discriminante <input id="q" placeholder="es. anticoagulante, febbre, ustione"></label></div>
+ <div class="sheets" id="sheets"></div>
+</section>
+
+<section id="v-fonti" class="hide">
+ <div class="card" style="margin-top:16px">
+  <h2>Come sono costruite le regole</h2>
+  <p>La struttura segue il <b>metodo globale GFT</b> (valutazione sulla porta, soggettiva, oggettiva, decisione, rivalutazione) e i <b>5 codici</b> delle linee di indirizzo nazionali 2019. Le soglie dei parametri vengono dalle schede regionali italiane; da ESI, Manchester e CTAS sono presi i concetti di “situazione ad alto rischio”, “danger zone” pediatrica e modificatori. I discriminanti sono riformulati e sintetizzati, non copiati da flow chart proprietarie. Ogni motivazione nel risultato riporta la sua fonte.</p>
+  <p class="hint">Codice finale = il più alto in priorità tra: valutazione sulla porta, discriminanti della scheda (o livello di partenza se nessuno è spuntato), parametri vitali, dolore e qSOFA.</p>
+ </div>
+ <div class="card"><ul class="src" id="src"></ul></div>
+</section>
+
+<section id="v-installa" class="hide">
+ <div class="inst">
+  <div class="card"><h2>Su smartphone Android</h2><ol><li>Apri l’indirizzo dell’app in Chrome.</li><li>Tocca il menu ⋮ e poi “Installa app” o “Aggiungi a schermata Home”.</li><li>L’icona compare tra le app e funziona anche offline.</li></ol><button class="pri" id="inst" style="margin-top:12px" disabled>Installa ora</button><p class="hint" id="insth" style="margin-top:8px">Il pulsante si attiva quando il browser permette l’installazione.</p></div>
+  <div class="card"><h2>Su iPhone e iPad</h2><ol><li>Apri l’indirizzo in Safari.</li><li>Tocca Condividi (quadrato con freccia).</li><li>Scegli “Aggiungi alla schermata Home”.</li></ol></div>
+  <div class="card"><h2>Su computer</h2><ol><li>Apri l’indirizzo in Chrome o Edge.</li><li>Clicca l’icona di installazione nella barra degli indirizzi.</li><li>L’app si apre in una finestra propria, come un programma.</li></ol></div>
+  <div class="card"><h2>Icona dell’app</h2><img src="icons/icon-512.png" alt="Icona: croce bianca con tracciato ECG rosso e i cinque pallini dei codici" style="width:160px;border-radius:34px;display:block;margin-top:8px"><p class="hint" style="margin-top:8px">Croce sanitaria con tracciato ECG e i cinque codici di priorità.</p></div>
+ </div>
+</section>
+</main>
+<div class="bar" id="bar"></div>
+
+<script src="data.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const NEG=/\b(nega|negano|negato|non|senza|assenza di|assente|assenti|nessun|nessuna|no|né)\b/i;
+function hits(text,src){
+ if(!src||!text)return 0;let k=0;
+ for(const c of text.toLowerCase().split(/[.;:!?\n]+/)){
+  const g=new RegExp(src,"gi");let m;
+  while((m=g.exec(c))){const pre=c.slice(Math.max(0,m.index-28),m.index).split(/ ma | però /).pop();if(!NEG.test(pre))k++;if(!m[0])g.lastIndex++;}
+ }
+ return k;
+}
+const VF=[["fc","FC","bpm"],["pas","PA sistolica","mmHg"],["pad","PA diastolica","mmHg"],["spo2","SpO₂","%"],["fr","FR","atti/min"],["tc","Temperatura","°C"],["gcs","GCS","3–15"],["gli","Glicemia","mg/dl"],["nrs","Dolore NRS","0–10"]];
+const EMPTY={fc:"",pas:"",pad:"",spo2:"",fr:"",tc:"",gcs:"",gli:"",nrs:""};
+let S={text:"",age:"",cmp:"",v:{...EMPTY},door:{},tog:{},frag:{},t0:null};
+try{const s=JSON.parse(localStorage.getItem("triage-gft")||"null");if(s)S={...S,...s,v:{...EMPTY,...s.v}};}catch(e){}
+const save=()=>{try{localStorage.setItem("triage-gft",JSON.stringify(S))}catch(e){}};
+
+function vitals(v,age){
+ const o={},n=k=>v[k]===""||v[k]==null||isNaN(+v[k])?null:+v[k];
+ const put=(k,c,m,s)=>{if(!o[k]||c<o[k].c)o[k]={c,m,s};};
+ const fc=n("fc"),ps=n("pas"),pd=n("pad"),sp=n("spo2"),fr=n("fr"),tc=n("tc"),gcs=n("gcs"),gl=n("gli"),nrs=n("nrs");
+ const ped=age!=null&&age<14;
+ if(fc!=null){
+  if(fc<=40||fc>=160)put("fc",1,`FC ${fc} bpm, critica`,"LAZ");
+  else if(ped){const lim=age<0.25?180:age<3?160:age<8?140:100;if(fc>lim)put("fc",2,`FC ${fc} oltre la soglia pediatrica (${lim}) per l’età`,"ESI");}
+  else if(fc<=50||fc>=110)put("fc",2,`FC ${fc} bpm, marcatamente alterata`,"LAZ");
+  else if(fc>100)put("fc",3,`FC ${fc} bpm, tachicardia lieve`,"ESI");
+ }
+ if(ps!=null){
+  if(ps<70)put("pas",1,`PAS ${ps} mmHg, ipotensione grave`,"MTS");
+  else if(ps<90)put("pas",2,`PAS ${ps} mmHg, ipotensione`,"CTAS");
+  else if(ps<=100)put("pas",3,`PAS ${ps} mmHg, ai limiti (criterio qSOFA)`,"S3");
+  else if(ps>=220)put("pas",2,`PAS ${ps} mmHg, ipertensione grave`,"CTAS");
+  else if(ps>=180)put("pas",3,`PAS ${ps} mmHg, ipertensione marcata`,"CTAS");
+ }
+ if(pd!=null){if(pd>=120)put("pad",2,`PAD ${pd} mmHg, ipertensione grave`,"CTAS");else if(pd>=110)put("pad",3,`PAD ${pd} mmHg, ipertensione marcata`,"CTAS");}
+ if(fc!=null&&ps){const si=fc/ps;if(si>=1)put("si",2,`Indice di shock FC/PAS ${si.toFixed(2)} (≥ 1: instabilità emodinamica)`,"LAZ");}
+ if(sp!=null){if(sp<=86)put("spo2",1,`SpO₂ ${sp}%, critica`,"LAZ");else if(sp<=90)put("spo2",2,`SpO₂ ${sp}%, ridotta`,"LAZ");else if(sp<95)put("spo2",3,`SpO₂ ${sp}%, lievemente ridotta (valutare il basale nel BPCO)`,"LAZ");}
+ if(fr!=null){
+  if(fr<8||fr>35)put("fr",1,`FR ${fr} atti/min, critica`,"LAZ");
+  else if(ped){const lim=age<0.25?50:age<3?40:age<8?30:20;if(fr>lim)put("fr",2,`FR ${fr} oltre la soglia pediatrica (${lim}) per l’età`,"ESI");}
+  else if(fr<10||fr>30)put("fr",2,`FR ${fr} atti/min, marcatamente alterata`,"LAZ");
+  else if(fr>=22)put("fr",3,`FR ${fr} atti/min, elevata`,"LAZ");
+ }
+ if(gcs!=null){if(gcs<=11)put("gcs",1,`GCS ${gcs}, grave alterazione della coscienza`,"LAZ");else if(gcs<=13)put("gcs",2,`GCS ${gcs}, alterazione della coscienza`,"LAZ");else if(gcs===14)put("gcs",3,`GCS 14, lieve alterazione`,"LAZ");}
+ if(tc!=null){
+  if(tc<35)put("tc",1,`TC ${tc} °C, ipotermia`,"LAZ");
+  else if(ped&&age<0.25&&tc>=38)put("tc",2,`Febbre ${tc} °C in lattante sotto i 3 mesi`,"ESI");
+  else if(tc<=35.5||tc>39.5)put("tc",2,`TC ${tc} °C, marcatamente alterata`,"LAZ");
+  else if(tc>=38)put("tc",3,`TC ${tc} °C, febbre`,"LAZ");
+ }
+ if(gl!=null){if(gl<40)put("gli",1,`Glicemia ${gl} mg/dl, ipoglicemia grave`,"LAZ");else if(gl<=60)put("gli",2,`Glicemia ${gl} mg/dl, ipoglicemia`,"LAZ");else if(gl<80)put("gli",3,`Glicemia ${gl} mg/dl, bassa`,"LAZ");else if(gl>300)put("gli",3,`Glicemia ${gl} mg/dl, iperglicemia`,"MTS");}
+ if(nrs!=null){if(nrs>=8)put("nrs",2,`Dolore NRS ${nrs}/10, severo`,"MIN");else if(nrs>=4)put("nrs",3,`Dolore NRS ${nrs}/10, moderato`,"LAZ");else if(nrs>=1)put("nrs",5,`Dolore NRS ${nrs}/10, lieve (non modifica il codice)`,"LAZ");}
+ let q=0;if(fr!=null&&fr>=22)q++;if(gcs!=null&&gcs<15)q++;if(ps!=null&&ps<=100)q++;
+ return {o,q,fr,gcs,ps,tc};
+}
+
+const byId=id=>C.find(c=>c.id===id);
+function autoCmp(t){let best=null,b=0;for(const c of C){const h=hits(t,c.kw);if(h>b){b=h;best=c;}}return best;}
+function cur(){const a=autoCmp(S.text);return {ch:S.cmp?byId(S.cmp):(a||byId("gen")),auto:a};}
+const dKey=(c,i)=>c.id+":"+i;
+const dOn=(c,i)=>{const k=dKey(c,i);return k in S.tog?S.tog[k]:hits(S.text,c.d[i][2])>0;};
+const doorOn=i=>i in S.door?S.door[i]:hits(S.text,DOOR[i][2])>0;
+const ageN=()=>S.age===""?null:+S.age;
+const fragOn=k=>k in S.frag?S.frag[k]:(k==="eld"&&ageN()>=75)||(k==="ped"&&ageN()!=null&&ageN()<14);
+
+function analyze(){
+ const why=[];let code=5;const add=(c,m,s,t)=>{why.push({c,m,s,t});if(c<code)code=c;};
+ DOOR.forEach((d,i)=>{if(doorOn(i))add(1,`${d[0]}: ${d[1]}`,"MIN","Porta");});
+ const {ch,auto}=cur();
+ const on=ch.d.map((d,i)=>dOn(ch,i)?i:-1).filter(i=>i>=0);
+ if(on.length)on.forEach(i=>add(ch.d[i][0],ch.d[i][1],"SCH","Discriminante"));
+ else add(ch.base,`Nessun discriminante spuntato: livello di partenza della scheda “${ch.n}”`,"SCH","Scheda");
+ const V=vitals(S.v,ageN());
+ Object.values(V.o).forEach(x=>add(x.c,x.m,x.s,"Parametro"));
+ const inf=ch.id==="feb"||hits(S.text,"febbre|infezion|sepsi")>0||(V.tc!=null&&V.tc>=38);
+ if(V.q>=2&&inf)add(2,`qSOFA ${V.q}/3 con sospetta infezione: sospetta sepsi`,"SAR","Sepsi");
+ if(fragOn("vio")&&code>3)add(3,"Sospetta violenza: codice di urgenza relativa e percorso dedicato","VIO","Fragilità");
+ why.sort((a,b)=>a.c-b.c);
+ const acts=[...(code===1?["Accompagnare subito in sala emergenza e attivare il team"]:[]),...ch.act,...(code===2?["Monitoraggio costante, paziente mai lasciato solo; informare il medico"]:[]),...(code>=4?["Informare sui tempi di attesa e su quando segnalare un peggioramento"]:[])];
+ return {code,why,ch,auto,V,acts};
+}
+
+/* ---------- render ---------- */
+const lv=c=>`<span class="lv l${c}">${c}</span>`;
+function renderDoor(){$("door").innerHTML=DOOR.map((d,i)=>`<label class="${doorOn(i)?"on":""}"><input type="checkbox" data-door="${i}" ${doorOn(i)?"checked":""}><span><b>${d[0]}</b> · ${esc(d[1])}${!(i in S.door)&&doorOn(i)?'<span class="auto">dal testo</span>':""}</span></label>`).join("");}
+function renderCmp(){
+ const {auto}=cur();const gs=[...new Set(C.map(c=>c.g))];
+ $("cmp").innerHTML=`<option value="">Automatico${auto?": "+esc(auto.n):" (nessun sintomo riconosciuto)"}</option>`+gs.map(g=>`<optgroup label="${esc(g)}">${C.filter(c=>c.g===g).map(c=>`<option value="${c.id}" ${S.cmp===c.id?"selected":""}>${esc(c.n)}</option>`).join("")}</optgroup>`).join("");
+}
+function renderDl(){
+ const {ch}=cur();
+ $("dlh").textContent=`Scheda “${ch.n}”, livello di partenza ${ch.base}. Spunta ciò che è presente: vale il discriminante a priorità più alta.`;
+ $("dl").innerHTML=ch.d.map((d,i)=>{const on=dOn(ch,i),k=dKey(ch,i);return `<label class="${on?"on b"+d[0]:""}"><input type="checkbox" data-d="${i}" ${on?"checked":""}>${lv(d[0])}<span>${esc(d[1])}${!(k in S.tog)&&on?'<span class="auto">dal testo</span>':""}</span></label>`;}).join("");
+}
+function renderVit(){
+ $("vit").innerHTML=VF.map(([k,l,u])=>`<label>${l} <small>${u}</small><input id="v-${k}" data-v="${k}" type="number" inputmode="decimal" step="${k==="tc"?"0.1":"1"}" value="${esc(S.v[k])}"></label>`).join("");
+}
+function paintVit(V){
+ VF.forEach(([k])=>{const el=$("v-"+k),x=V.o[k];el.className=x?"b"+x.c:"";});
+ const fc=+S.v.fc,ps=+S.v.pas;const si=fc&&ps?(fc/ps).toFixed(2):"–";
+ $("calc").textContent=`Indice di shock FC/PAS: ${si} (normale 0,5–0,7) · qSOFA: ${V.q}/3`+(ageN()!=null&&ageN()<14?" · soglie pediatriche ESI attive per FC e FR":"");
+}
+function renderFrag(){$("frag").innerHTML=FRAG.map(([k,l,n])=>`<label class="${fragOn(k)?"b3":""}"><input type="checkbox" data-f="${k}" ${fragOn(k)?"checked":""}><span><b>${esc(l)}</b><br><small style="color:var(--mute)">${esc(n)}</small></span></label>`).join("");}
+const hm=d=>d.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"});
+function renderRes(){
+ const any=S.text.trim()||Object.values(S.v).some(x=>x!=="")||Object.values(S.door).some(Boolean);
+ const R=analyze();paintVit(R.V);
+ if(!any){$("res").innerHTML=`<div class="empty">Inizia scrivendo le note di triage o scegli un caso di esempio: il codice si aggiorna mentre compili.</div>`;$("bar").classList.remove("show");return;}
+ if(!S.t0){S.t0=Date.now();}
+ const K=CODES[R.code],t0=new Date(S.t0),dl=new Date(S.t0+K.t*60000);
+ const rv=R.code===2?"continua":R.code===1?"–":hm(new Date(S.t0+K.t*60000));
+ const frags=FRAG.filter(([k])=>fragOn(k));
+ $("res").innerHTML=`<div class="card">
+  <div class="code k${R.code}"><div class="n">${R.code}</div><div><h3>Codice ${K.n}</h3><p><b>${K.l}</b> · ${K.tt}</p><p style="font-size:14px;opacity:.92">${K.def}</p></div></div>
+  <div class="times"><div><span>Inizio triage</span><b>${hm(t0)}</b></div><div><span>Visita entro</span><b>${R.code===1?"subito":hm(dl)}</b></div><div><span>Rivalutazione</span><b>${rv}</b></div></div>
+  <p class="hint" style="margin:0">${K.rv}.</p>
+  <h4>Perché questo codice</h4>
+  <ul class="why">${R.why.map(w=>`<li>${lv(w.c)}<span><small style="color:var(--mute)">${w.t}</small> · ${esc(w.m)}<span class="tag">${SRC[w.s].n}</span></span></li>`).join("")}</ul>
+  <h4>Azioni infermieristiche</h4>
+  <ul class="act">${R.acts.map(a=>`<li>${esc(a)}</li>`).join("")}</ul>
+  ${R.ch.pdta?`<div class="path"><b>Percorso:</b> ${esc(R.ch.pdta)}</div>`:""}
+  ${R.ch.fast&&R.code>=4?`<div class="path"><b>Percorso rapido:</b> ${esc(R.ch.fast)} <span class="tag">${SRC.MIN.n}</span></div>`:""}
+  ${frags.length?`<div class="path" style="background:var(--soft2)"><b>Fragilità:</b> ${frags.map(f=>esc(f[1]+": "+f[2])).join("; ")}.</div>`:""}
+ </div>`;
+ const bar=$("bar");bar.className="bar show k"+R.code;bar.innerHTML=`<span style="font-size:30px">${R.code}</span><span>Codice ${K.n} · ${K.tt}</span><button id="go">Dettagli</button>`;
+ $("go").onclick=()=>$("res").scrollIntoView({behavior:"smooth"});
+}
+function all(){renderDoor();renderCmp();renderDl();renderFrag();renderRes();save();}
+
+/* ---------- eventi ---------- */
+$("txt").value=S.text;$("age").value=S.age;renderVit();
+$("txt").addEventListener("input",e=>{S.text=e.target.value;all();});
+$("age").addEventListener("input",e=>{S.age=e.target.value;all();});
+$("cmp").addEventListener("change",e=>{S.cmp=e.target.value;all();});
+$("vit").addEventListener("input",e=>{const k=e.target.dataset.v;if(k){S.v[k]=e.target.value;renderRes();save();}});
+document.addEventListener("change",e=>{const t=e.target;
+ if(t.dataset.door!=null){S.door[t.dataset.door]=t.checked;all();}
+ if(t.dataset.d!=null){S.tog[dKey(cur().ch,+t.dataset.d)]=t.checked;all();}
+ if(t.dataset.f!=null){S.frag[t.dataset.f]=t.checked;all();}
+});
+$("ex").insertAdjacentHTML("beforeend",EX.map((e,i)=>`<button data-ex="${i}">${esc(e.l)}</button>`).join(""));
+$("ex").addEventListener("click",e=>{const i=e.target.dataset.ex;if(i==null)return;const x=EX[i];
+ S={text:x.t,age:String(x.a),cmp:"",v:{...EMPTY,...Object.fromEntries(Object.entries(x.v).map(([k,v])=>[k,String(v)]))},door:{},tog:{},frag:{},t0:Date.now()};
+ $("txt").value=S.text;$("age").value=S.age;renderVit();all();});
+$("new").onclick=()=>{S={text:"",age:"",cmp:"",v:{...EMPTY},door:{},tog:{},frag:{},t0:null};$("txt").value="";$("age").value="";renderVit();all();window.scrollTo({top:0,behavior:"smooth"});};
+$("copy").onclick=async()=>{const R=analyze(),K=CODES[R.code];
+ const txt=`TRIAGE ${new Date(S.t0||Date.now()).toLocaleString("it-IT")}\nCodice ${R.code} ${K.n} (${K.l}) · ${K.tt}\nSintomo principale: ${R.ch.n}\nEtà: ${S.age||"n.d."}\nNote: ${S.text}\nParametri: ${VF.filter(([k])=>S.v[k]!=="").map(([k,l,u])=>`${l} ${S.v[k]} ${u}`).join(", ")||"n.d."}\nMotivazioni:\n${R.why.map(w=>`- [${w.c}] ${w.m}`).join("\n")}\nRivalutazione: ${K.rv}\n(Strumento didattico)`;
+ try{await navigator.clipboard.writeText(txt);$("copied").textContent="Report copiato.";}catch(e){$("copied").textContent="Copia non consentita qui.";}
+ setTimeout(()=>$("copied").textContent="",2500);};
+
+/* ---------- schede e fonti ---------- */
+function renderSheets(){const q=$("q").value.trim().toLowerCase();
+ $("sheets").innerHTML=C.filter(c=>!q||(c.n+" "+c.d.map(d=>d[1]).join(" ")+" "+c.act.join(" ")).toLowerCase().includes(q)).map(c=>`<div class="card"><h3>${esc(c.n)}</h3><p class="hint">${esc(c.g)} · livello di partenza ${c.base}</p>
+ <div class="dl">${[...c.d].sort((a,b)=>a[0]-b[0]).map(d=>`<div>${lv(d[0])}<span>${esc(d[1])}</span></div>`).join("")}</div>
+ <h4 style="margin:10px 0 4px;font-size:15px">Azioni</h4><ul class="act" style="font-size:15px">${c.act.map(a=>`<li>${esc(a)}</li>`).join("")}</ul>${c.pdta?`<p class="hint" style="margin:6px 0 0">Percorso: ${esc(c.pdta)}</p>`:""}${c.fast?`<p class="hint" style="margin:6px 0 0">${esc(c.fast)}</p>`:""}</div>`).join("")||`<p class="hint">Nessuna scheda trovata.</p>`;}
+$("q").addEventListener("input",renderSheets);
+$("src").innerHTML=Object.values(SRC).map(s=>`<li><b>${esc(s.n)}</b><br>${esc(s.d)}${s.u?`<br><a href="${esc(s.u)}" target="_blank" rel="noopener">Apri il documento</a>`:""}</li>`).join("");
+
+/* ---------- navigazione ---------- */
+const views=["triage","schede","fonti","installa"];
+function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):"triage";
+ views.forEach(x=>$("v-"+x).classList.toggle("hide",x!==v));
+ document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));
+ $("bar").style.visibility=v==="triage"?"":"hidden";if(v==="schede")renderSheets();}
+addEventListener("hashchange",route);route();
+
+/* ---------- PWA ---------- */
+let dp=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;$("inst").disabled=false;$("insth").textContent="Pronto per l’installazione.";});
+$("inst").onclick=async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;$("inst").disabled=true;};
+if(matchMedia("(display-mode: standalone)").matches)$("insth").textContent="Stai già usando l’app installata.";
+try{if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});}catch(e){}
+
+all();
+}
+</script>
+</body>
+</html>
