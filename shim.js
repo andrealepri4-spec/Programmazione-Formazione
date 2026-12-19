@@ -382,7 +382,7 @@ try{if(window.top!==window.self){document.documentElement.style.display="none";w
 
   function boot() {
     if (!configured) { screen('<p>L\'app non è ancora collegata a Firebase.</p><p>Apri il file <b>config.js</b> e incolla la configurazione del tuo progetto Firebase, come spiegato in LEGGIMI.md.</p>'); return; }
-    auth.onAuthStateChanged(u => { if (u) gate(u); else { if (started) location.reload(); else loginScreen('in'); } });
+    auth.onAuthStateChanged(u => { if (u) gate(u); else { try { localStorage.removeItem('irc-casorun'); } catch (e) { } if (started) location.reload(); else loginScreen('in'); } });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
