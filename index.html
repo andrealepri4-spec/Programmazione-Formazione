@@ -270,6 +270,18 @@ table.dv td.a.tu.trip{background:#e3f5e8!important;color:#1d6b37!important;box-s
 .csp{border:1px solid var(--line);border-radius:8px;padding:4px 8px;display:flex;flex-direction:column;min-width:70px}.csp small{opacity:.7;font-size:11px}
 .csb{margin:0 0 10px}.csbt{font-weight:700;font-size:13px;color:var(--acc);text-transform:uppercase;letter-spacing:.3px;margin-bottom:2px}
 .cspf{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}@media(max-width:700px){.cspf{grid-template-columns:repeat(2,1fr)}.csl{grid-template-columns:1fr}.cso input,.cso select{flex:1 1 45%}}
+.md.mdc.crwide{width:min(1180px,100%)}
+.szg{display:flex;flex-direction:column;gap:8px;margin:0 0 10px}
+.sz{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:4px 12px;border:1px solid var(--line);border-left:6px solid var(--l);border-radius:10px;padding:8px 10px}
+.szh{grid-column:1/-1;font-weight:800;color:var(--l);font-size:13px;text-transform:uppercase;letter-spacing:.4px;display:flex;align-items:center;gap:8px}
+.szb{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:7px;background:var(--l);color:#fff;font-size:16px}
+.szl{font-size:14px;line-height:1.4}.szl.sz1{grid-column:1/-1}.szl>div{margin:0 0 3px}.szk{color:var(--l)}
+.szr{display:flex;flex-direction:column;gap:5px;border-left:2px dashed var(--line);padding-left:10px}.szrt{font-size:11px;font-weight:700;opacity:.6;text-transform:uppercase}
+mark.vt{background:rgba(250,204,21,.35);color:inherit;border-radius:4px;padding:0 3px;font-weight:700;white-space:nowrap}
+.szr .crw{padding:4px 6px;gap:6px}.szr .crt{font-size:13px}.szr .crb button{min-width:38px;min-height:36px;font-size:15px}.szr .crb button span{display:none}
+.szv{font-size:13.5px;padding:3px 0;border-bottom:1px dotted var(--line)}.szv.csf{font-weight:700}
+.crpw{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 0}.crpw .csp{min-width:0;padding:2px 6px;flex-direction:row;gap:4px;align-items:baseline}
+@media(max-width:700px){.sz{grid-template-columns:1fr}.szr{border-left:0;border-top:2px dashed var(--line);padding:6px 0 0}}
 .cssub{font-size:13px;font-weight:700;opacity:.75;margin:8px 0 6px;text-transform:uppercase;letter-spacing:.3px}
 .csrun-b{background:#fff3b0;color:#111;border-left:6px solid #e0a800;border-radius:8px;padding:8px 12px;margin:0 0 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .csgo{margin:0 0 12px;font-size:16px;min-height:46px;width:100%}
@@ -324,7 +336,7 @@ b.cses{border-radius:6px;padding:1px 6px;font-size:12px}
     <a href="#" class="nx" data-act="guida">📖 Istruzioni e video</a>
 <a href="#" class="nx" data-act="imp">⚙️ Impostazioni</a>
     <a href="#" class="nx" data-act="esci">↪ Esci</a>
-    <span id="appVer" hidden>🛠 Ultimo aggiornamento app: 19/12/2026 17:13</span>
+    <span id="appVer" hidden>🛠 Ultimo aggiornamento app: 19/12/2026 17:38</span>
   </nav>
 </header>
 <main id="main"><div id="load">Caricamento dati…</div></main><div id="toasts" aria-live="polite"></div>
@@ -482,13 +494,35 @@ function vCasi(){
   if(reg.length)h+='<details class="csg"'+(S.regOpen?' open':'')+' id="csRegD"><summary><b>📋 Registro scenari svolti</b> <span class="note">· '+reg.length+'</span></summary><div class="mobx"><table class="t csrt"><thead><tr><th>Data</th><th>Scenario</th><th>Candidato / squadra</th><th>Durata</th><th>Azioni</th><th>Esito</th></tr></thead><tbody>'+
     reg.slice(0,200).map(r=>{const k=Object.values(r.m||{}),e=k.filter(x=>x[0]==='E').length;return'<tr data-csr="'+esc(r.id)+'" style="cursor:pointer"><td>'+new Date(r.t0).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})+'</td><td>'+esc(r.titolo||'')+'</td><td>'+esc(r.cand||'—')+'</td><td>'+mmss(r.dur||0)+'</td><td>'+e+'/'+(r.n||0)+'</td><td>'+(r.esito?'<b class="cses '+r.esito.replace(' ','')+'">'+esc(r.esito)+'</b>':'')+'</td></tr>'}).join('')+'</tbody></table></div></details>';
   return h}
-function casoView(id){const c=S.casi?.[id];if(!c)return;md.onchange=null;md.classList.remove('mdc');
+const LCOL={S:['#475569','Scena'],A:['#2563eb','A · Vie aeree'],B:['#0d9488','B · Respiro'],C:['#dc2626','C · Circolo'],D:['#7c3aed','D · Neurologico'],E:['#ea580c','E · Esposizione'],F:['#334155','Anamnesi, dinamica e trasporto']};
+function lettOf(t,prev){const u=String(t).replace(/^Valuta\s+/i,'');const m=u.match(/^([ABCDE])\s*[-–]/);if(m)return m[1];
+  if(/^CEM\b/i.test(t))return'C';
+  if(/anticipazion|suddivisione|sicurezza|quick look|pianificazione/i.test(t))return'S';
+  if(/^(anamnesi|dinamica|destinazione|trasporto|passaggio|considera valutazione secondaria|comunicazione strutturata|allertamento ospedale|appena il paziente)/i.test(t))return'F';
+  if(/monitorizza/i.test(t))return'E';
+  if(/vie aeree|rachide|collare|\bO2\b|manovre di base|aspirazione|P\.?A\.?O/i.test(t))return'A';
+  if(/OPACS|PNX|respir/i.test(t))return'B';
+  if(/emorragi|shock|emostasi|bacino|tourniquet|parametri vitali/i.test(t))return'C';
+  if(/AC?VPU|pupille|glicemia|neurolog|S\/M/i.test(t))return'D';
+  if(/ipotermia|lesioni arti|frattur|ustion/i.test(t))return'E';
+  return prev||'S'}
+function hlTxt(x){let h=esc(x);
+  h=h.replace(/^([A-Za-zÀ-ú][A-Za-zÀ-ú \-’']{1,30}):/,'<b class="szk">$1:</b>');
+  h=h.replace(/\b(FC|PAS?|SpO2|FR|HGT|GCS|Glicemia|GLICEMIA|AVPU|A V P U)\b:?\s*((?:\(\s*[AVPU]\s*\)|\d[\d\-.,]*(?:\/\d+)?)\s*(?:%|mmHg|\/min|mg\/dl)?)/g,'<mark class="vt">$1 $2</mark>');
+  return h}
+function casoSez(c){const o={};for(const k of Object.keys(LCOL))o[k]={tx:[],act:[]};
+  String(c.scenario||'').split('\n').map(x=>x.trim()).filter(Boolean).forEach((l,i)=>o.S.tx.push(i===0&&!/^[^:]{2,30}:/.test(l)?'<b class="szk">Caso da fornire:</b> '+hlTxt(l):hlTxt(l)));
+  String(c.abcde||'').split('\n').map(x=>x.trim()).filter(Boolean).forEach(l=>{const m=l.match(/^([ABCDE])\s*[-–]\s*(.*)$/);if(m)o[m[1]].tx.push(hlTxt(m[2]));else o.F.tx.push(hlTxt(l))});
+  if(c.evol)o.F.tx.push('<b class="szk">Evoluzione:</b> '+esc(c.evol).replace(/\n/g,'<br>'));
+  let p='S';(c.chk||[]).forEach((a,i)=>{p=a.g||lettOf(a.t,p);o[p].act.push(i)});return o}
+function sezGrid(c,actH,lab){const o=casoSez(c);return'<div class="szg">'+Object.entries(o).filter(([k,v])=>v.tx.length||v.act.length).map(([k,v])=>'<div class="sz" style="--l:'+LCOL[k][0]+'"><div class="szh"><span class="szb">'+(k.length===1&&'ABCDE'.includes(k)?k:k==='S'?'▶':'■')+'</span>'+LCOL[k][1]+'</div><div class="szl'+(v.act.length?'':' sz1')+'">'+(v.tx.length?v.tx.map(t=>'<div>'+t+'</div>').join(''):'<span class="note">—</span>')+'</div>'+(v.act.length?'<div class="szr"><div class="szrt">'+lab+'</div>'+v.act.map(actH).join('')+'</div>':'')+'</div>').join('')+'</div>'}
+function casoView(id){const c=S.casi?.[id];if(!c)return;md.onchange=null;md.classList.remove('mdc');md.classList.add('mdc','crwide');
   const par=CPAR.filter(([k])=>c.par?.[k]).map(([k,n,u])=>'<span class="csp"><small>'+n+'</small><b>'+esc(c.par[k])+'</b>'+(u&&/^[\d.,\/ -]+$/.test(c.par[k])?' <small>'+u+'</small>':'')+'</span>').join('');
   const chk=(c.chk||[]).length?'<div class="csb"><div class="csbt">'+(c.tipo==='val'?'Azioni attese':'Interventi attesi')+' ('+c.chk.length+')</div><ol class="csol">'+c.chk.map(a=>'<li'+(a.f?' class="csf"':'')+'>'+esc(a.t)+(a.f?' <span class="csfb">fondamentale</span>':'')+'</li>').join('')+'</ol></div>':'';
   const tx=k=>CTXT.filter(([x])=>x===k&&c[k]).map(([x,n])=>'<div class="csb"><div class="csbt">'+n+'</div><div>'+esc(c[x]).replace(/\n/g,'<br>')+'</div></div>').join('');
   md.innerHTML='<div class="csh" style="border-left:6px solid '+(c.tipo==='val'?'#6d28d9':casoCol(c.liv))+'"><div class="note">'+esc(cdN(cdK(c.disc)))+' · '+(c.tipo==='val'?'Scenario di valutazione finale':esc(c.liv||'Base'))+'</div><h3 style="margin:2px 0 0">'+esc(c.titolo||'')+'</h3>'+(c.paz||c.luogo?'<div>'+esc([c.paz,c.luogo].filter(Boolean).join(' · '))+'</div>':'')+'</div>'+
     '<button class="btn r csgo" id="csGo">▶ Avvia scenario</button>'+
-    (par?'<div class="cspw">'+par+'</div>':'')+tx('scenario')+tx('abcde')+tx('evol')+chk+tx('mat')+tx('debr')+tx('note')+
+    (par?'<div class="cspw">'+par+'</div>':'')+sezGrid(c,i=>{const a=c.chk[i];return'<div class="szv'+(a.f?' csf':'')+'">'+(i+1)+'. '+esc(a.t)+(a.f?' <span class="csfb">fondamentale</span>':'')+'</div>'},c.tipo==='val'?'Azioni attese':'Trattamento atteso')+tx('mat')+tx('debr')+tx('note')+
     '<p class="note">'+(c.fonte?'Da: '+esc(c.fonte)+' · ':'')+'Ultima modifica: '+(c.agg?new Date(c.agg).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'}):'—')+'</p>'+
     '<div class="acts"><div><button class="btn g" id="csDel">Elimina</button> <button class="btn g" id="csDup">Duplica</button></div><div><button class="btn g" data-close="1">Chiudi</button><button class="btn r" id="csEd">Modifica</button></div></div>';
   ov.classList.add('on');md.scrollTop=0;let del=0;
@@ -498,7 +532,7 @@ function casoView(id){const c=S.casi?.[id];if(!c)return;md.onchange=null;md.clas
     if(b.id==='csEd')return casoEdit(id);
     if(b.id==='csDup'){const n='k'+Date.now().toString(36);const o={...S.casi,[n]:{...JSON.parse(JSON.stringify(c)),titolo:(c.titolo||'')+' (copia)',creato:Date.now(),agg:Date.now()}};await casiSave(o);return casoEdit(n)}
     if(b.id==='csDel'){if(!del){del=1;b.textContent='Conferma eliminazione';b.classList.add('r');return}const o={...S.casi};delete o[id];closeM();await casiSave(o)}}}
-function casoEdit(id){const c0=(id&&S.casi?.[id])||{disc:S.casoF||'PTC',liv:'Base'};const c=JSON.parse(JSON.stringify(c0));c.par=c.par||{};md.onchange=null;md.classList.remove('mdc');
+function casoEdit(id){const c0=(id&&S.casi?.[id])||{disc:S.casoF||'PTC',liv:'Base'};const c=JSON.parse(JSON.stringify(c0));c.par=c.par||{};md.onchange=null;md.classList.remove('mdc','crwide');
   const sel=(i,arr,v)=>'<select id="'+i+'">'+arr.map(x=>'<option'+(x===v?' selected':'')+'>'+x+'</option>').join('')+'</select>';
   md.innerHTML='<h3>'+(id?'Modifica caso clinico':'Nuovo caso clinico')+'</h3><div class="f">'+
    '<label class="w">Titolo<input id="csT" value="'+esc(c.titolo||'')+'" placeholder="es. Scenario 3 - PNX"></label>'+
@@ -522,7 +556,7 @@ function casoEdit(id){const c0=(id&&S.casi?.[id])||{disc:S.casoF||'PTC',liv:'Bas
       md.querySelectorAll('[data-tx]').forEach(x=>{const v=x.value.trim();if(v)n[x.dataset.tx]=v;else delete n[x.dataset.tx]});
       const k=id||('k'+Date.now().toString(36));b.disabled=true;await casiSave({...(S.casi||{}),[k]:n});casoView(k)}}}
 // --- esecuzione dello scenario: azioni cliccabili, note, cronometro, resoconto ---
-function casoStart(id){const c=S.casi?.[id];if(!c)return;md.onchange=null;md.classList.remove('mdc');
+function casoStart(id){const c=S.casi?.[id];if(!c)return;md.onchange=null;md.classList.remove('mdc','crwide');
   md.innerHTML='<h3>▶ Avvia: '+esc(c.titolo)+'</h3><div class="f"><label class="w">Candidato / squadra<input id="crC" placeholder="es. Rossi Mario oppure Squadra 2"></label><label class="w">Istruttori<input id="crI" value="'+esc(LS.get('irc-crI','')||'')+'" placeholder="es. Lepri, Russo"></label></div>'+
    '<p class="note">Il cronometro parte quando premi Inizia. Puoi chiudere la finestra e riprendere: lo scenario resta in corso su questo dispositivo.</p><div class="acts"><div></div><div><button class="btn g" data-close="1">Annulla</button><button class="btn r" id="crGo">Inizia</button></div></div>';
   ov.classList.add('on');
@@ -530,12 +564,11 @@ function casoStart(id){const c=S.casi?.[id];if(!c)return;md.onchange=null;md.cla
     if(b.id==='crGo'){const ist=md.querySelector('#crI').value.trim();LS.set('irc-crI',ist);LSJ.set('irc-casorun',{id,cand:md.querySelector('#crC').value.trim(),ist,t0:Date.now(),m:{},nt:[],comm:''});casoRun()}}}
 let _crTick=0;
 function casoRun(){const r=LSJ.get('irc-casorun');const c=r&&S.casi?.[r.id];if(!c){LSJ.set('irc-casorun',null);return closeM()}
-  md.onchange=null;md.classList.add('mdc');const sv=()=>LSJ.set('irc-casorun',r);
+  md.onchange=null;md.classList.add('mdc','crwide');const sv=()=>LSJ.set('irc-casorun',r);
   const par=CPAR.filter(([k])=>c.par?.[k]).map(([k,n])=>'<span class="csp"><small>'+n+'</small><b>'+esc(c.par[k])+'</b></span>').join('');
   const row=(a,i)=>{const m=r.m[i];return'<div class="crw'+(m?' s'+m[0]:'')+(a.f?' csf':'')+'" data-i="'+i+'"><div class="crt">'+(i+1)+'. '+esc(a.t)+(a.f?' <span class="csfb">fondamentale</span>':'')+(m?' <span class="crtm">'+CST[m[0]][1]+' · '+mmss(m[1])+'</span>':'')+'</div><div class="crb">'+Object.entries(CST).map(([k,[ic,lb,col]])=>'<button type="button" data-mk="'+k+'" title="'+lb+'" class="'+(m&&m[0]===k?'on':'')+'" style="--c:'+col+'">'+ic+'<span> '+lb+'</span></button>').join('')+'</div></div>'};
-  const draw=()=>{md.innerHTML='<div class="crh"><div><div class="note">'+esc(cdN(cdK(c.disc)))+(r.cand?' · '+esc(r.cand):'')+'</div><b>'+esc(c.titolo)+'</b></div><div class="crclk" id="crClk">'+mmss(Date.now()-r.t0)+'</div></div>'+
-    '<details class="crsc"'+(r.scOpen?' open':'')+'><summary>📄 Scenario e parametri</summary>'+(par?'<div class="cspw">'+par+'</div>':'')+['scenario','abcde','evol'].filter(k=>c[k]).map(k=>'<div class="csb"><div>'+esc(c[k]).replace(/\n/g,'<br>')+'</div></div>').join('')+'</details>'+
-    '<div class="crl">'+(c.chk||[]).map(row).join('')+'</div>'+
+  const draw=()=>{md.innerHTML='<div class="crh"><div><div class="note">'+esc(cdN(cdK(c.disc)))+(r.cand?' · '+esc(r.cand):'')+'</div><b>'+esc(c.titolo)+'</b>'+(par?'<div class="crpw">'+par+'</div>':'')+'</div><div class="crclk" id="crClk">'+mmss(Date.now()-r.t0)+'</div></div>'+
+    sezGrid(c,i=>row(c.chk[i],i),'Trattamento · tocca ✓ ~ ✗')+
     '<div class="crn"><div class="csbt">Note</div><div class="crnr"><input id="crNt" placeholder="Scrivi una nota (si salva con l\'ora)"><button class="btn" id="crAdd">Aggiungi</button></div>'+
     (r.nt.length?'<ul class="crnl">'+r.nt.map((n,j)=>'<li><b>'+mmss(n[0])+'</b> '+esc(n[1])+' <button type="button" class="crx" data-dn="'+j+'" title="Togli">✕</button></li>').join('')+'</ul>':'')+
     '<textarea id="crCm" rows="2" placeholder="Commento generale">'+esc(r.comm||'')+'</textarea></div>'+
@@ -562,7 +595,7 @@ function resTxt(r){const L=[r.titolo,'Data: '+new Date(r.t0).toLocaleString('it-
   const miss=r.chk.map((a,i)=>[a,i]).filter(([a,i])=>!r.m?.[i]);if(miss.length){L.push('','NON SEGNATE');miss.forEach(([a])=>L.push(' - '+a.t+(a.f?' (fondamentale)':'')))}
   if(r.nt?.length){L.push('','NOTE');r.nt.forEach(([t,x])=>L.push(' '+mmss(t)+' '+x))}if(r.comm)L.push('','Commento: '+r.comm);
   if(r.esito||r.sugg)L.push('','Esito: '+(r.esito||('suggerito '+r.sugg)));return L.join('\n')}
-function resoconto(rid){const r=S.casiReg?.[rid];if(!r)return;md.onchange=null;md.oninput=null;md.onkeydown=null;md.classList.add('mdc');
+function resoconto(rid){const r=S.casiReg?.[rid];if(!r)return;md.onchange=null;md.oninput=null;md.onkeydown=null;md.classList.remove('crwide');md.classList.add('mdc');
   const k=Object.values(r.m||{}),cnt=s=>k.filter(x=>x[0]===s).length,ns=r.n-k.length;
   const seq=Object.entries(r.m||{}).sort((a,b)=>a[1][1]-b[1][1]);
   const fail=r.chk.map((a,i)=>[a,i]).filter(([a,i])=>a.f&&(!r.m?.[i]||r.m[i][0]==='N'));
@@ -1239,7 +1272,7 @@ function vIstrRO(){
 }
 // ---------- modali ----------
 const ov=document.getElementById('ov'),md=document.getElementById('md');
-const closeM=()=>{ov.classList.remove('on');md.innerHTML='';md.classList.remove('mdc')};
+const closeM=()=>{ov.classList.remove('on');md.innerHTML='';md.classList.remove('mdc','crwide')};
 ov.addEventListener('click',e=>{if(e.target===ov){if(S.card)return cardClose();closeM()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(S.card)return cardClose();closeM()}if(S.card&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){const n=S.card.ix+(e.key==='ArrowLeft'?-1:1);if(n>=0&&n<S.card.list.length)corsoCard(S.card.list,n)}});
 // ---------- scheda grande del corso (I miei corsi) ----------
