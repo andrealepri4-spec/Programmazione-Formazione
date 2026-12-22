@@ -65,3 +65,8 @@ L'app si installa con il logo del centro:
 - **Computer:** Chrome o Edge → icona "Installa" nella barra degli indirizzi.
 
 Consiglio a tutti di tenere il blocco schermo attivo (PIN, impronta o volto) sul dispositivo.
+
+## Dati salvati sul dispositivo (offline)
+- Per funzionare offline l'app tiene una copia dei dati che l'utente può già vedere (le regole del database non cambiano: ognuno ha in copia solo ciò che può leggere).
+- La copia viene cancellata a ogni uscita; con "Computer condiviso" non viene proprio creata.
+- Se l'amministratore toglie l'accesso a una persona mentre è offline, la sessione si chiude e la copia si cancella appena il dispositivo torna in rete.

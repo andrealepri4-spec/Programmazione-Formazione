@@ -91,6 +91,7 @@ try{if(window.top!==window.self){document.documentElement.style.display="none";w
       try {
         if (fg) { await auth.sendPasswordResetEmail(email); er.className = 'err ok'; er.textContent = 'Fatto: controlla la tua email (anche nello spam).'; return; }
         const pw = b.querySelector('#fbP').value;
+        try { localStorage.setItem('irc-condiviso', b.querySelector('#fbS').checked ? '1' : '0'); } catch (e) { }
         try { await auth.setPersistence(b.querySelector('#fbS').checked ? firebase.auth.Auth.Persistence.SESSION : firebase.auth.Auth.Persistence.LOCAL); } catch (e) { }
         if (up) {
           if (!(pw.length >= 8 && /[a-zA-Z]/.test(pw) && /[0-9]/.test(pw))) { er.textContent = ERR['auth/weak-password']; return; }
@@ -109,10 +110,41 @@ try{if(window.top!==window.self){document.documentElement.style.display="none";w
   }
 
   let resolveReady, current = null, started = false;
+
+  // ===== Funzionamento offline =====
+  // I dati letti restano salvati sul dispositivo (database locale cifrato dal browser) così l'app si apre anche senza rete;
+  // le modifiche fatte offline partono da sole al ritorno della connessione. Su "Computer condiviso" non si salva nulla.
+  // All'uscita (Esci, inattività, revoca, accesso tolto) la copia locale viene cancellata.
+  let persOn = false, fsUsed = false, wiping = false;
+  const shared = () => { try { return localStorage.getItem('irc-condiviso') === '1'; } catch (e) { return false; } };
+  async function persist() {
+    if (fsUsed) return; fsUsed = true;
+    if (shared()) return;
+    try { await fs.enablePersistence({ synchronizeTabs: true }); persOn = true; } catch (e) { console.warn('offline non disponibile', e && e.code); }
+  }
+  async function wipe() { wiping = true; try { await fs.terminate(); } catch (e) { } try { await fs.clearPersistence(); } catch (e) { } }
+  async function esci() { wiping = true; try { localStorage.removeItem('irc-casorun'); } catch (e) { } try { await auth.signOut(); } catch (e) { } await wipe(); location.reload(); }
+  const gd = r => navigator.onLine ? r.get().catch(() => r.get({ source: 'cache' })) : r.get({ source: 'cache' });
+  function netBar() {
+    let b = document.getElementById('fbNet');
+    if (navigator.onLine) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('div'); b.id = 'fbNet'; b.style.cssText = 'position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:99998;background:#f4c20d;color:#111;padding:7px 14px;border-radius:999px;font:600 13px/1.3 Ubuntu,system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.45);max-width:94vw;text-align:center;pointer-events:none'; document.body.appendChild(b); }
+    b.textContent = shared() ? '📴 Sei offline (computer condiviso): le modifiche partiranno al ritorno della connessione, non chiudere la pagina.' : '📴 Sei offline: vedi gli ultimi dati salvati. Le modifiche partiranno da sole quando torna la connessione.';
+  }
+  function netMsg(t, bg) {
+    const m = document.createElement('div'); m.textContent = t;
+    m.style.cssText = 'position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:99998;background:' + (bg || '#1f9d4c') + ';color:#fff;padding:7px 14px;border-radius:999px;font:600 13px/1.3 Ubuntu,system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.45);max-width:94vw;text-align:center';
+    document.body.appendChild(m); setTimeout(() => m.remove(), 6000);
+  }
+  addEventListener('offline', netBar);
+  addEventListener('online', () => { netBar(); if (fsUsed && !wiping && started) fs.waitForPendingWrites().then(() => netMsg('✅ Connessione tornata: tutto sincronizzato.')).catch(() => { }); });
+  // scrittura: con la rete si aspetta la conferma del server; offline si salva subito in locale e parte dopo
+  const wW = p => { if (navigator.onLine) return p; p.catch(e => netMsg('⚠️ Una modifica fatta offline non è stata accettata: ' + msg(e), '#ca102f')); return Promise.resolve(); };
   const ready = new Promise(r => resolveReady = r);
 
   async function gate(u, sendErr) {
     current = u;
+    await persist();
     {
       if (!u.emailVerified) {
         const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -125,17 +157,24 @@ try{if(window.top!==window.self){document.documentElement.style.display="none";w
       }
       if (isAdmin(u)) return enter(u);
       // profilo in utenti/ (per il pannello Accessi): si scrive solo dopo la verifica email
-      try { const ud = fs.doc('utenti/' + u.uid); const x = await ud.get(); if (!x.exists) { let nome = u.displayName || ''; try { nome = nome || localStorage.getItem('irc-nome-reg') || ''; } catch (e) { } await ud.set({ nome, email: String(u.email || '').toLowerCase(), creato: Date.now() }); } } catch (e) { console.warn('utenti', e); }
+      if (navigator.onLine) try { const ud = fs.doc('utenti/' + u.uid); const x = await ud.get(); if (!x.exists) { let nome = u.displayName || ''; try { nome = nome || localStorage.getItem('irc-nome-reg') || ''; } catch (e) { } await ud.set({ nome, email: String(u.email || '').toLowerCase(), creato: Date.now() }); } } catch (e) { console.warn('utenti', e); }
     }
     let ok = false, stop = false;
-    try { const d = await fs.doc('abilitati/' + u.uid).get(); ok = d.exists; stop = d.exists && d.data().stop === true; } catch (e) { ok = false; }
+    let off = false;
+    try { const d = await gd(fs.doc('abilitati/' + u.uid)); ok = d.exists; stop = d.exists && d.data().stop === true; } catch (e) { ok = false; off = !navigator.onLine; }
+    if (off) {
+      const b = screen('<p>📴 <b>Sei offline</b></p><p>Su questo dispositivo non ci sono ancora dati salvati: per il primo accesso serve la connessione. Poi l\'app si aprirà anche senza rete.</p><button id="fbC">Riprova</button><button class="g" id="fbX">Esci</button>');
+      b.querySelector('#fbC').onclick = () => gate(u);
+      b.querySelector('#fbX').onclick = () => auth.signOut();
+      return;
+    }
     if (stop) {
       const b = screen('<p>🔒 <b>Accesso disattivato</b></p><p>Il tuo profilo istruttore non è più attivo, quindi non puoi più usare l\'app.</p><p>Se pensi che sia un errore, contatta il coordinatore della formazione.</p><button class="g" id="fbX">Esci</button>');
       b.querySelector('#fbX').onclick = () => auth.signOut();
       return;
     }
     if (ok) return enter(u);
-    try { const s = await fs.doc('utenti/' + u.uid).get(); if (!s.exists) await fs.doc('utenti/' + u.uid).set({ nome: u.displayName || '', email: (u.email || '').toLowerCase(), creato: Date.now() }); } catch (e) { }
+    if (navigator.onLine) try { const s = await fs.doc('utenti/' + u.uid).get(); if (!s.exists) await fs.doc('utenti/' + u.uid).set({ nome: u.displayName || '', email: (u.email || '').toLowerCase(), creato: Date.now() }); } catch (e) { }
     const b = screen('<p>Ciao ' + esc(u.displayName || u.email) + ', il tuo account è registrato.</p><p>Ora l\'amministratore deve abilitarti. Quando ti avvisa, premi "Controlla di nuovo".</p><button id="fbC">Controlla di nuovo</button><button class="g" id="fbX">Esci</button>');
     b.querySelector('#fbC').onclick = () => gate(u);
     b.querySelector('#fbX').onclick = () => auth.signOut();
@@ -144,20 +183,20 @@ try{if(window.top!==window.self){document.documentElement.style.display="none";w
   let idleT = null, revU = null;
   function watchIdle() {
     const min = +(C.inattivitaMinuti || 30); if (!min) return;
-    const reset = () => { clearTimeout(idleT); idleT = setTimeout(async () => { await auth.signOut(); location.reload(); }, min * 60000); };
+    const reset = () => { clearTimeout(idleT); idleT = setTimeout(esci, min * 60000); };
     ['pointerdown', 'keydown', 'scroll', 'touchstart', 'visibilitychange'].forEach(ev => addEventListener(ev, reset, { passive: true }));
     reset();
   }
   async function watchRevoke(u) {
     if (revU) revU();
     let t0 = 0; try { t0 = new Date((await u.getIdTokenResult()).authTime).getTime(); } catch (e) { }
-    revU = fs.doc('config/sicurezza').onSnapshot(s => { const r = s.exists ? +s.data().revoca || 0 : 0; if (r && t0 && r > t0) { auth.signOut().then(() => location.reload()); } }, () => { });
+    revU = fs.doc('config/sicurezza').onSnapshot(s => { const r = s.exists ? +s.data().revoca || 0 : 0; if (r && t0 && r > t0) esci(); }, () => { });
   }
   // Se l'amministratore toglie l'accesso (o rende la persona non attiva) la sessione si chiude subito
   let accU = null;
   function watchAccess(u) {
     if (accU) accU(); if (isAdmin(u)) return;
-    accU = fs.doc('abilitati/' + u.uid).onSnapshot(d => { if (!d.exists || d.data().stop === true) { auth.signOut().then(() => location.reload()); } }, () => { });
+    accU = fs.doc('abilitati/' + u.uid).onSnapshot(d => { if (!d.exists || d.data().stop === true) esci(); }, () => { });
   }
   // Chiamata dall'app quando l'amministratore rende un istruttore attivo / non attivo
   window.IRC_ACCESS = async (istrId, on) => {
@@ -183,7 +222,7 @@ try{if(window.top!==window.self){document.documentElement.style.display="none";w
   function enter(u) {
     hideScreen();
     addTopButtons(u);
-    watchIdle(); watchRevoke(u); watchAccess(u); watchAdmin(u);
+    watchIdle(); watchRevoke(u); watchAccess(u); watchAdmin(u); netBar();
     if (!started) { started = true; resolveReady(u); }
   }
 
@@ -191,9 +230,9 @@ try{if(window.top!==window.self){document.documentElement.style.display="none";w
     let t = document.getElementById('fbOut');
     if (!t) { t = document.createElement('div'); t.id = 'fbOut'; document.body.appendChild(t); }
     t.innerHTML = (isAdmin(u) ? '<button id="fbAccB" title="Abilita gli istruttori registrati">Accessi</button><button id="fbRevB" title="Chiude subito tutte le sessioni aperte, compresa la tua">Esci da tutti i dispositivi</button>' : '') + '<button id="fbLogout" title="' + esc(u.email) + '">Esci</button>';
-    t.querySelector('#fbLogout').onclick = async () => { await auth.signOut(); location.reload(); };
+    t.querySelector('#fbLogout').onclick = esci;
     const a = t.querySelector('#fbAccB'); if (a) a.onclick = accessPanel;
-    const rv = t.querySelector('#fbRevB'); if (rv) rv.onclick = async () => { if (!confirm('Chiudere tutte le sessioni su tutti i dispositivi? Tutti, tu compreso, dovranno rientrare con la password.')) return; try { await fs.doc('config/sicurezza').set({ revoca: Date.now() + 1000 }); } catch (er) { alert(msg(er)); return; } await auth.signOut(); location.reload(); };
+    const rv = t.querySelector('#fbRevB'); if (rv) rv.onclick = async () => { if (!confirm('Chiudere tutte le sessioni su tutti i dispositivi? Tutti, tu compreso, dovranno rientrare con la password.')) return; try { await fs.doc('config/sicurezza').set({ revoca: Date.now() + 1000 }); } catch (er) { alert(msg(er)); return; } esci(); };
   }
 
   // Pannello amministratore: chi si è registrato e chi è abilitato
@@ -292,10 +331,10 @@ try{if(window.top!==window.self){document.documentElement.style.display="none";w
   const wQuery = q => { const docs = q.docs.map(wSnap); return { docs, size: q.size, empty: q.empty, forEach: f => docs.forEach(f) }; };
   const wSub = (ref, wrap, a, b, c) => typeof a === 'function' ? ref.onSnapshot(x => a(wrap(x)), b) : ref.onSnapshot(a, x => b(wrap(x)), c);
   const wDoc = r => ({ id: r.id, path: r.path, _r: r,
-    set: (d, o) => o ? r.set(enc(d), o) : r.set(enc(d)), update: d => r.update(enc(d)), delete: () => r.delete(),
-    get: o => r.get(o).then(wSnap), onSnapshot: (a, b, c) => wSub(r, wSnap, a, b, c) });
+    set: (d, o) => wW(o ? r.set(enc(d), o) : r.set(enc(d))), update: d => wW(r.update(enc(d))), delete: () => wW(r.delete()),
+    get: o => (o ? r.get(o) : gd(r)).then(wSnap), onSnapshot: (a, b, c) => wSub(r, wSnap, a, b, c) });
   const wCol = c => ({ id: c.id, path: c.path, doc: id => wDoc(id === undefined ? c.doc() : c.doc(id)),
-    get: o => c.get(o).then(wQuery), onSnapshot: (a, b, c2) => wSub(c, wQuery, a, b, c2) });
+    get: o => (o ? c.get(o) : gd(c)).then(wQuery), onSnapshot: (a, b, c2) => wSub(c, wQuery, a, b, c2) });
   const wdb = { doc: p => wDoc(fs.doc(p)), collection: p => wCol(fs.collection(p)) };
   // Tutti leggono tutto ciò che le regole permettono; le regole del database fanno il resto
   function dbFor(u) { return wdb; }
@@ -382,7 +421,7 @@ try{if(window.top!==window.self){document.documentElement.style.display="none";w
 
   function boot() {
     if (!configured) { screen('<p>L\'app non è ancora collegata a Firebase.</p><p>Apri il file <b>config.js</b> e incolla la configurazione del tuo progetto Firebase, come spiegato in LEGGIMI.md.</p>'); return; }
-    auth.onAuthStateChanged(u => { if (u) gate(u); else { try { localStorage.removeItem('irc-casorun'); } catch (e) { } if (started) location.reload(); else loginScreen('in'); } });
+    auth.onAuthStateChanged(u => { if (u) { if (!wiping) gate(u); return; } try { localStorage.removeItem('irc-casorun'); } catch (e) { } if (wiping) return; if (fsUsed) { wipe().then(() => location.reload()); return; } if (started) location.reload(); else loginScreen('in'); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

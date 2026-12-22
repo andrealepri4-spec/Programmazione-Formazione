@@ -78,3 +78,10 @@ Per la protezione massima segui **SICUREZZA.md** (GitHub privato, Firebase Hosti
 - Ognuno entra con la sua email e la password scelta alla prima registrazione. Dal menu a tendina "Esci" chiude la sessione: per rientrare serve di nuovo la password.
 - "Password dimenticata?" nella schermata di accesso manda un link per sceglierne una nuova.
 - Per qualsiasi problema di accesso la schermata indica il contatto scritto in `config.js` → `contattoRecupero` (ora: andrea.lepri4@gmail.com).
+
+## Senza connessione (offline)
+- Dopo il primo accesso con la rete, l'app si apre anche senza connessione e mostra gli ultimi dati scaricati.
+- Le modifiche fatte offline vengono salvate sul dispositivo e inviate da sole quando torna la rete (compare "Connessione tornata: tutto sincronizzato").
+- In basso compare una barra gialla "Sei offline" finché manca la rete.
+- Con "Computer condiviso" non resta nulla salvato sul dispositivo: offline si vedono solo i dati già aperti e non bisogna chiudere la pagina prima che torni la rete.
+- Quando si esce (Esci, 30 minuti di inattività, "Esci da tutti i dispositivi", accesso tolto) la copia locale dei dati viene cancellata.
