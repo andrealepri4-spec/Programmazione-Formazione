@@ -282,7 +282,7 @@ mark.vt{background:rgba(250,204,21,.35);color:inherit;border-radius:4px;padding:
 .szv{font-size:13.5px;padding:3px 0;border-bottom:1px dotted var(--line)}.szv.csf{font-weight:700}
 .crpw{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 0}.crpw .csp{min-width:0;padding:2px 6px;flex-direction:row;gap:4px;align-items:baseline}
 @media(max-width:700px){.sz{grid-template-columns:1fr}.szr{border-left:0;border-top:2px dashed var(--line);padding:6px 0 0}}
-.cssub{font-size:13px;font-weight:700;opacity:.75;margin:8px 0 6px;text-transform:uppercase;letter-spacing:.3px}
+.szplay{margin-left:auto;font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--l,#475569);background:transparent;color:inherit;cursor:pointer;font-weight:600;white-space:nowrap}.szplay.on{background:var(--l,#475569);color:#fff;animation:szpl 1.2s infinite}@keyframes szpl{50%{opacity:.6}}.cssub{font-size:13px;font-weight:700;opacity:.75;margin:8px 0 6px;text-transform:uppercase;letter-spacing:.3px}
 .csrun-b{background:#fff3b0;color:#111;border-left:6px solid #e0a800;border-radius:8px;padding:8px 12px;margin:0 0 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .csgo{margin:0 0 12px;font-size:16px;min-height:46px;width:100%}
 .csol{margin:4px 0 0;padding-left:22px}.csol li{margin:2px 0}.csf{font-weight:700}
@@ -336,7 +336,7 @@ b.cses{border-radius:6px;padding:1px 6px;font-size:12px}
     <a href="#" class="nx" data-act="guida">📖 Istruzioni e video</a>
 <a href="#" class="nx" data-act="imp">⚙️ Impostazioni</a>
     <a href="#" class="nx" data-act="esci">↪ Esci</a>
-    <span id="appVer" hidden>🛠 Ultimo aggiornamento app: 19/12/2026 17:38</span>
+    <span id="appVer" hidden>🛠 Ultimo aggiornamento app: 22/12/2026 22:11</span>
   </nav>
 </header>
 <main id="main"><div id="load">Caricamento dati…</div></main><div id="toasts" aria-live="polite"></div>
@@ -510,12 +510,23 @@ function hlTxt(x){let h=esc(x);
   h=h.replace(/^([A-Za-zÀ-ú][A-Za-zÀ-ú \-’']{1,30}):/,'<b class="szk">$1:</b>');
   h=h.replace(/\b(FC|PAS?|SpO2|FR|HGT|GCS|Glicemia|GLICEMIA|AVPU|A V P U)\b:?\s*((?:\(\s*[AVPU]\s*\)|\d[\d\-.,]*(?:\/\d+)?)\s*(?:%|mmHg|\/min|mg\/dl)?)/g,'<mark class="vt">$1 $2</mark>');
   return h}
+// Lettura ad alta voce della scena: voce del dispositivo (offline), il testo non esce dal telefono/PC
+function ttsVoce(){const v=(speechSynthesis.getVoices()||[]).filter(x=>/^it/i.test(x.lang));return v.find(x=>x.localService&&x.default)||v.find(x=>x.localService)||null}
+function ttsTesto(t){return String(t).replace(/Caso da fornire:\s*/i,'').replace(/\bSpO2\b/gi,'saturazione').replace(/\bFC\b/g,'frequenza cardiaca').replace(/\bFR\b/g,'frequenza respiratoria').replace(/\bPAS?\b/g,'pressione').replace(/\bGCS\b/g,'G C S').replace(/(\d+)\s*\/\s*(\d+)\s*mmHg/gi,'$1 su $2').replace(/mmHg/gi,'').replace(/\/\s*min\b/gi,' al minuto').replace(/mg\/dl/gi,' milligrammi per decilitro').replace(/%/g,' per cento').replace(/(\d)\s*min\b/gi,'$1 minuti').replace(/([^.:;!?])\s*\n+/g,'$1. ').replace(/\s+/g,' ').trim()}
+function ttsStop(){try{speechSynthesis.cancel()}catch(e){}document.querySelectorAll('.szplay.on').forEach(b=>{b.classList.remove('on');b.textContent='🔊 Ascolta'})}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-tts]');if(!b)return;e.preventDefault();e.stopPropagation();
+  if(!('speechSynthesis' in window)){alert('Questo browser non può leggere ad alta voce.');return}
+  if(b.classList.contains('on')){ttsStop();return}ttsStop();
+  const go=()=>{const v=ttsVoce();if(!v){alert('Sul dispositivo non c\'è una voce italiana installata (serve per leggere senza inviare il testo in internet). Puoi aggiungerla nelle impostazioni di sintesi vocale del telefono o del computer.');return}
+    const box=b.closest('.sz')?.querySelector('.szl');const u=new SpeechSynthesisUtterance(ttsTesto(box?box.innerText:''));u.voice=v;u.lang=v.lang;u.rate=.95;
+    u.onend=u.onerror=()=>{b.classList.remove('on');b.textContent='🔊 Ascolta'};b.classList.add('on');b.textContent='⏹ Stop';speechSynthesis.speak(u)};
+  if(speechSynthesis.getVoices().length)go();else{let d=0;const f=()=>{if(d)return;d=1;go()};speechSynthesis.onvoiceschanged=f;setTimeout(f,800)}},true);
 function casoSez(c){const o={};for(const k of Object.keys(LCOL))o[k]={tx:[],act:[]};
   String(c.scenario||'').split('\n').map(x=>x.trim()).filter(Boolean).forEach((l,i)=>o.S.tx.push(i===0&&!/^[^:]{2,30}:/.test(l)?'<b class="szk">Caso da fornire:</b> '+hlTxt(l):hlTxt(l)));
   String(c.abcde||'').split('\n').map(x=>x.trim()).filter(Boolean).forEach(l=>{const m=l.match(/^([ABCDE])\s*[-–]\s*(.*)$/);if(m)o[m[1]].tx.push(hlTxt(m[2]));else o.F.tx.push(hlTxt(l))});
   if(c.evol)o.F.tx.push('<b class="szk">Evoluzione:</b> '+esc(c.evol).replace(/\n/g,'<br>'));
   let p='S';(c.chk||[]).forEach((a,i)=>{p=a.g||lettOf(a.t,p);o[p].act.push(i)});return o}
-function sezGrid(c,actH,lab){const o=casoSez(c);return'<div class="szg">'+Object.entries(o).filter(([k,v])=>v.tx.length||v.act.length).map(([k,v])=>'<div class="sz" style="--l:'+LCOL[k][0]+'"><div class="szh"><span class="szb">'+(k.length===1&&'ABCDE'.includes(k)?k:k==='S'?'▶':'■')+'</span>'+LCOL[k][1]+'</div><div class="szl'+(v.act.length?'':' sz1')+'">'+(v.tx.length?v.tx.map(t=>'<div>'+t+'</div>').join(''):'<span class="note">—</span>')+'</div>'+(v.act.length?'<div class="szr"><div class="szrt">'+lab+'</div>'+v.act.map(actH).join('')+'</div>':'')+'</div>').join('')+'</div>'}
+function sezGrid(c,actH,lab){const o=casoSez(c);return'<div class="szg">'+Object.entries(o).filter(([k,v])=>v.tx.length||v.act.length).map(([k,v])=>'<div class="sz" style="--l:'+LCOL[k][0]+'"><div class="szh"><span class="szb">'+(k.length===1&&'ABCDE'.includes(k)?k:k==='S'?'▶':'■')+'</span>'+LCOL[k][1]+(k==='S'?'<button type="button" class="szplay" data-tts title="Legge ad alta voce la scena">🔊 Ascolta</button>':'')+'</div><div class="szl'+(v.act.length?'':' sz1')+'">'+(v.tx.length?v.tx.map(t=>'<div>'+t+'</div>').join(''):'<span class="note">—</span>')+'</div>'+(v.act.length?'<div class="szr"><div class="szrt">'+lab+'</div>'+v.act.map(actH).join('')+'</div>':'')+'</div>').join('')+'</div>'}
 function casoView(id){const c=S.casi?.[id];if(!c)return;md.onchange=null;md.classList.remove('mdc');md.classList.add('mdc','crwide');
   const par=CPAR.filter(([k])=>c.par?.[k]).map(([k,n,u])=>'<span class="csp"><small>'+n+'</small><b>'+esc(c.par[k])+'</b>'+(u&&/^[\d.,\/ -]+$/.test(c.par[k])?' <small>'+u+'</small>':'')+'</span>').join('');
   const chk=(c.chk||[]).length?'<div class="csb"><div class="csbt">'+(c.tipo==='val'?'Azioni attese':'Interventi attesi')+' ('+c.chk.length+')</div><ol class="csol">'+c.chk.map(a=>'<li'+(a.f?' class="csf"':'')+'>'+esc(a.t)+(a.f?' <span class="csfb">fondamentale</span>':'')+'</li>').join('')+'</ol></div>':'';
@@ -1272,7 +1283,7 @@ function vIstrRO(){
 }
 // ---------- modali ----------
 const ov=document.getElementById('ov'),md=document.getElementById('md');
-const closeM=()=>{ov.classList.remove('on');md.innerHTML='';md.classList.remove('mdc','crwide')};
+const closeM=()=>{try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}ov.classList.remove('on');md.innerHTML='';md.classList.remove('mdc','crwide')};
 ov.addEventListener('click',e=>{if(e.target===ov){if(S.card)return cardClose();closeM()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(S.card)return cardClose();closeM()}if(S.card&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){const n=S.card.ix+(e.key==='ArrowLeft'?-1:1);if(n>=0&&n<S.card.list.length)corsoCard(S.card.list,n)}});
 // ---------- scheda grande del corso (I miei corsi) ----------

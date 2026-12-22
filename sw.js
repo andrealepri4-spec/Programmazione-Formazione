@@ -1,7 +1,7 @@
 // Service worker: permette di installare l'app e di aprirla anche SENZA connessione.
 // Prima prova la rete (versione sempre aggiornata), se non c'è usa l'ultima copia salvata.
 // I dati (Firebase) non passano da qui: li tiene il database sul dispositivo (vedi shim.js).
-const CACHE = 'formazione-v34';
+const CACHE = 'formazione-v35';
 const SHELL = ['./', 'index.html', 'shim.js', 'config.js', 'manifest.webmanifest',
   'vendor/firebase-app-compat.js', 'vendor/firebase-auth-compat.js', 'vendor/firebase-firestore-compat.js', 'vendor/firebase-app-check-compat.js',
   'icone/icon-192.png', 'icone/icon-512.png', 'icone/apple-touch-icon.png', 'icone/favicon.png'];
