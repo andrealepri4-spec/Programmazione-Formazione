@@ -68,6 +68,18 @@ service cloud.firestore {
         );
     }
 
+    // Notifiche sul telefono: ognuno scrive e legge solo il proprio "codice telefono" (max 5 dispositivi).
+    // L'email deve essere quella con cui è entrato: nessuno può farsi mandare le notifiche di un altro.
+    // Le notifiche le invia solo lo script Google dell'amministratore (che legge con la chiave dell'account di servizio).
+    match /push/{uid} {
+      allow read, delete: if me(uid);
+      allow create, update: if me(uid) && signed()
+        && request.resource.data.keys().hasOnly(['tokens', 'mode', 'email', 'agg'])
+        && request.resource.data.tokens is list && request.resource.data.tokens.size() <= 5
+        && request.resource.data.mode in ['push', 'off']
+        && request.resource.data.email == request.auth.token.email.lower();
+    }
+
     // Contatti, tariffe, compensi, pagamenti, storico completo, avvisi letti: SOLO amministratore
     match /privato/{id} { allow read, write: if admin(); }
 
@@ -77,8 +89,8 @@ service cloud.firestore {
     // Istruttori, corsi, aule, impostazioni, ruoli, statistiche per coordinatori:
     // lettura agli abilitati, scrittura SOLO amministratore
     match /{coll}/{id} {
-      allow read: if abilitato() && !(coll in ['abilitati', 'utenti', 'reg', 'disp', 'privato', 'cond']);
-      allow write: if admin() && !(coll in ['abilitati', 'utenti', 'reg', 'disp', 'privato', 'cond']);
+      allow read: if abilitato() && !(coll in ['abilitati', 'utenti', 'reg', 'disp', 'privato', 'cond', 'push']);
+      allow write: if admin() && !(coll in ['abilitati', 'utenti', 'reg', 'disp', 'privato', 'cond', 'push']);
     }
   }
 }

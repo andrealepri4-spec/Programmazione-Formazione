@@ -123,7 +123,7 @@ try{if(window.top!==window.self){document.documentElement.style.display="none";w
     try { await fs.enablePersistence({ synchronizeTabs: true }); persOn = true; } catch (e) { console.warn('offline non disponibile', e && e.code); }
   }
   async function wipe() { wiping = true; try { await fs.terminate(); } catch (e) { } try { await fs.clearPersistence(); } catch (e) { } }
-  async function esci() { wiping = true; try { localStorage.removeItem('irc-casorun'); } catch (e) { } try { await auth.signOut(); } catch (e) { } await wipe(); location.reload(); }
+  async function esci() { wiping = true; try { localStorage.removeItem('irc-casorun'); } catch (e) { } await pushOff(); try { await auth.signOut(); } catch (e) { } await wipe(); location.reload(); }
   const gd = r => navigator.onLine ? r.get().catch(() => r.get({ source: 'cache' })) : r.get({ source: 'cache' });
   function netBar() {
     let b = document.getElementById('fbNet');
@@ -418,6 +418,46 @@ try{if(window.top!==window.self){document.documentElement.style.display="none";w
   document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-act="inst"]'); if (!a) return; e.preventDefault(); installa(); }, true);
   const showInst = () => { const a = document.querySelector('[data-act="inst"]'); if (a) a.hidden = standalone(); };
   new MutationObserver(showInst).observe(document.documentElement, { childList: true, subtree: true }); addEventListener('load', showInst);
+
+  // ===== Notifiche sul telefono anche ad app chiusa (Firebase Cloud Messaging, gratuito) =====
+  // Qui si salva solo il "codice telefono" in push/{uid}; le notifiche le manda lo script Google dell'amministratore.
+  const pushOk = () => !!(configured && C.vapidKey && firebase.messaging && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window);
+  async function pushSave(mode, add, del) {
+    const u = auth && auth.currentUser; if (!u) throw new Error('non collegato');
+    const ref = fs.doc('push/' + u.uid);
+    let old = []; try { const d = await ref.get(); if (d.exists) old = d.data().tokens || []; } catch (e) { }
+    let tokens = old.filter(t => t !== add && t !== del); if (add) tokens.push(add); tokens = tokens.slice(-5);
+    await ref.set({ mode, tokens, email: String(u.email || '').toLowerCase(), agg: Date.now() });
+  }
+  // finché in config.js non c'è vapidKey le notifiche restano nascoste nell'app
+  if (C.vapidKey) window.IRC_PUSH = {
+    supported: pushOk,
+    ios: () => isIOS(), standalone: () => standalone(),
+    state: () => !pushOk() ? (isIOS() && !standalone() ? 'ios' : 'no') : (localStorage.getItem('irc-push') === 'push' && Notification.permission === 'granted' ? 'on' : Notification.permission === 'denied' ? 'denied' : 'off'),
+    async enable() {
+      if (!pushOk()) return isIOS() && !standalone() ? 'ios' : 'unsupported';
+      if (!navigator.onLine) return 'offline';
+      const p = await Notification.requestPermission(); if (p !== 'granted') return 'denied';
+      const reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
+      const token = await firebase.messaging().getToken({ vapidKey: C.vapidKey, serviceWorkerRegistration: reg });
+      if (!token) return 'error';
+      const prev = localStorage.getItem('irc-push-tok');
+      await pushSave('push', token, prev && prev !== token ? prev : null);
+      localStorage.setItem('irc-push', 'push'); localStorage.setItem('irc-push-tok', token); return 'on';
+    },
+    async disable() {
+      const tok = localStorage.getItem('irc-push-tok');
+      try { await pushSave('push', null, tok); } catch (e) { }
+      try { await firebase.messaging().deleteToken(); } catch (e) { }
+      localStorage.setItem('irc-push', 'off'); localStorage.removeItem('irc-push-tok');
+      return 'off';
+    },
+    badge(n) { try { if (!navigator.setAppBadge) return; n > 0 ? navigator.setAppBadge(n) : navigator.clearAppBadge(); caches.open('irc-badge').then(c => c.put('n', new Response(String(n > 0 ? n : 0)))).catch(() => { }); } catch (e) { } }
+  };
+  // all'uscita il telefono smette di ricevere le notifiche di quell'account
+  async function pushOff() { try { if (localStorage.getItem('irc-push') === 'push' && navigator.onLine) await Promise.race([window.IRC_PUSH.disable(), new Promise(r => setTimeout(r, 3000))]); localStorage.removeItem('irc-push'); } catch (e) { } try { navigator.clearAppBadge && navigator.clearAppBadge(); } catch (e) { } }
+  // se il permesso c'è già, rinnova il codice del telefono ad ogni apertura (cambia ogni tanto)
+  ready.then(() => setTimeout(() => { try { if (pushOk() && navigator.onLine && localStorage.getItem('irc-push') === 'push' && Notification.permission === 'granted') window.IRC_PUSH.enable().catch(() => { }); } catch (e) { } }, 8000));
 
   function boot() {
     if (!configured) { screen('<p>L\'app non è ancora collegata a Firebase.</p><p>Apri il file <b>config.js</b> e incolla la configurazione del tuo progetto Firebase, come spiegato in LEGGIMI.md.</p>'); return; }

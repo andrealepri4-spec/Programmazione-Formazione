@@ -21,6 +21,9 @@ window.IRC_CONFIG = {
   appCheckSiteKey: "",
   //    Uscita automatica dopo questi minuti senza usare l'app (0 = mai)
   inattivitaMinuti: 30,
+  //    Notifiche sul telefono: chiave "Certificati push web" (Impostazioni progetto → Cloud Messaging).
+  //    È pubblica. Lascia "" finché non la crei (vedi NOTIFICHE.md)
+  vapidKey: "",
   // 4) A chi scrivere per problemi di accesso o password dimenticata
   contattoRecupero: "andrea.lepri4@gmail.com"
 };
