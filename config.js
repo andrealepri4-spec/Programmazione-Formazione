@@ -23,7 +23,7 @@ window.IRC_CONFIG = {
   inattivitaMinuti: 30,
   //    Notifiche sul telefono: chiave "Certificati push web" (Impostazioni progetto → Cloud Messaging).
   //    È pubblica. Lascia "" finché non la crei (vedi NOTIFICHE.md)
-  vapidKey: "",
+  vapidKey: "BDjE6Afj4wvCdi1OIqvWKcEXqlyUBSbE-zVH_ucU9rA_oE1_6IfIvBgkGZ81X5gJRaBGRDAYcTQUnEWRLgJ19WY",
   // 4) A chi scrivere per problemi di accesso o password dimenticata
   contattoRecupero: "andrea.lepri4@gmail.com"
 };
